@@ -1,0 +1,3 @@
+# Python 3.12 (Pyserini also needs Java 21+ on the PATH)
+ir-measures==0.4.3
+pyserini==2.4.0

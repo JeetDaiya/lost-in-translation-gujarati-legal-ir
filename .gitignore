@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Rebuilt from scratch by scripts/bm25_en.py on every run
+data/processed/bm25_en_index/
+
+# Personal / scratch
+.claude/settings.local.json
+temp.py
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

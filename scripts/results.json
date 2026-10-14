@@ -1,0 +1,629 @@
+{
+ "splits": {
+  "Layman-train": {
+   "n": 6465,
+   "distinct_labels": 535,
+   "mean_labels": 2.2,
+   "mean_words": 180.7,
+   "median_words": 140
+  },
+  "Layman-dev": {
+   "n": 826,
+   "distinct_labels": 367,
+   "mean_labels": 2.32,
+   "mean_words": 184.7,
+   "median_words": 133.0
+  },
+  "Layman-test": {
+   "n": 836,
+   "distinct_labels": 358,
+   "mean_labels": 2.4,
+   "mean_words": 180.8,
+   "median_words": 139.0
+  },
+  "LMsub-train": {
+   "n": 5793,
+   "distinct_labels": 387,
+   "mean_labels": 2.14,
+   "mean_words": 184.6,
+   "median_words": 144
+  },
+  "LMsub-dev": {
+   "n": 735,
+   "distinct_labels": 280,
+   "mean_labels": 2.29,
+   "mean_words": 187.2,
+   "median_words": 134
+  },
+  "LMsub-test": {
+   "n": 757,
+   "distinct_labels": 272,
+   "mean_labels": 2.33,
+   "mean_words": 183.1,
+   "median_words": 141
+  },
+  "Court-train": {
+   "n": 12930,
+   "distinct_labels": 382,
+   "mean_labels": 2.39,
+   "mean_words": 711.5,
+   "median_words": 682.0
+  },
+  "Court-dev": {
+   "n": 1652,
+   "distinct_labels": 237,
+   "mean_labels": 2.59,
+   "mean_words": 747.4,
+   "median_words": 726.5
+  },
+  "Court-test": {
+   "n": 1672,
+   "distinct_labels": 267,
+   "mean_labels": 4.56,
+   "mean_words": 743.2,
+   "median_words": 731.0
+  },
+  "SynthLM-train": {
+   "n": 12930,
+   "distinct_labels": 382,
+   "mean_labels": 2.39,
+   "mean_words": 206.2,
+   "median_words": 205.0
+  },
+  "SynthLM-dev": {
+   "n": 1652,
+   "distinct_labels": 237,
+   "mean_labels": 2.59,
+   "mean_words": 208.2,
+   "median_words": 207.0
+  },
+  "SynthLM-test": {
+   "n": 1672,
+   "distinct_labels": 267,
+   "mean_labels": 4.56,
+   "mean_words": 206.7,
+   "median_words": 206.0
+  }
+ },
+ "Layman_distinct_statutes": 551,
+ "Layman_distinct_acts": 77,
+ "LMsub_distinct_statutes": 398,
+ "LMsub_distinct_acts": 45,
+ "Court_distinct_statutes": 398,
+ "Court_distinct_acts": 45,
+ "SynthLM_distinct_statutes": 398,
+ "SynthLM_distinct_acts": 45,
+ "multi_common": 398,
+ "qta_found": {
+  "test": 54
+ },
+ "family": {
+  "Layman-train": {
+   "any": 2384,
+   "all": 1594,
+   "family_acts_only": 1769,
+   "plus_borderline": 2837,
+   "n": 6465
+  },
+  "Layman-dev": {
+   "any": 278,
+   "all": 178,
+   "family_acts_only": 213,
+   "plus_borderline": 345,
+   "n": 826
+  },
+  "Layman-test": {
+   "any": 323,
+   "all": 219,
+   "family_acts_only": 250,
+   "plus_borderline": 398,
+   "n": 836
+  },
+  "LMsub-train": {
+   "any": 2167,
+   "all": 1463,
+   "family_acts_only": 1462,
+   "plus_borderline": 2617,
+   "n": 5793
+  },
+  "LMsub-dev": {
+   "any": 245,
+   "all": 159,
+   "family_acts_only": 171,
+   "plus_borderline": 309,
+   "n": 735
+  },
+  "LMsub-test": {
+   "any": 296,
+   "all": 200,
+   "family_acts_only": 206,
+   "plus_borderline": 371,
+   "n": 757
+  },
+  "Court-train": {
+   "any": 1152,
+   "n": 12930
+  },
+  "Court-dev": {
+   "any": 24,
+   "n": 1652
+  },
+  "Court-test": {
+   "any": 129,
+   "n": 1672
+  }
+ },
+ "family_vocab": 123,
+ "texts": {
+  "n": 567,
+  "median": 190,
+  "max": 28902,
+  "not_starting": 0
+ },
+ "crim": {
+  "train": {
+   "ipc": 2618,
+   "crpc": 1844,
+   "fam_ipc": 1043,
+   "fam_crpc": 801
+  },
+  "dev": {
+   "ipc": 339,
+   "crpc": 233,
+   "fam_ipc": 119,
+   "fam_crpc": 97
+  },
+  "test": {
+   "ipc": 350,
+   "crpc": 263,
+   "fam_ipc": 141,
+   "fam_crpc": 121
+  }
+ },
+ "area": {
+  "train": {
+   "Criminal": 2821,
+   "Family": 2393,
+   "Property/Land/Tenancy": 835,
+   "Business/Banking/Contract": 648,
+   "Civil procedure/Evidence": 517,
+   "Tax/Stamp": 214,
+   "Constitutional/Admin": 204,
+   "Labour": 58,
+   "Consumer": 34,
+   "Transport": 25,
+   "IT/Cyber": 24,
+   "Other": 10
+  },
+  "dev": {
+   "Criminal": 373,
+   "Family": 282,
+   "Property/Land/Tenancy": 101,
+   "Business/Banking/Contract": 99,
+   "Civil procedure/Evidence": 70,
+   "Constitutional/Admin": 25,
+   "Tax/Stamp": 23,
+   "Labour": 12,
+   "Consumer": 9,
+   "Other": 2,
+   "IT/Cyber": 2
+  },
+  "test": {
+   "Criminal": 377,
+   "Family": 323,
+   "Property/Land/Tenancy": 84,
+   "Business/Banking/Contract": 80,
+   "Civil procedure/Evidence": 62,
+   "Constitutional/Admin": 34,
+   "Tax/Stamp": 29,
+   "Transport": 14,
+   "Consumer": 7,
+   "Labour": 6,
+   "IT/Cyber": 5,
+   "Other": 2
+  },
+  "all": {
+   "Criminal": 3571,
+   "Family": 2998,
+   "Property/Land/Tenancy": 1020,
+   "Business/Banking/Contract": 827,
+   "Civil procedure/Evidence": 649,
+   "Tax/Stamp": 266,
+   "Constitutional/Admin": 263,
+   "Labour": 76,
+   "Consumer": 50,
+   "Transport": 39,
+   "IT/Cyber": 31,
+   "Other": 14
+  }
+ },
+ "act_counts": {
+  "The Indian Penal Code, 1860": 3307,
+  "The Code of Criminal Procedure, 1973": 2340,
+  "The Hindu Marriage Act, 1955": 1278,
+  "The Transfer Of Property Act, 1882": 432,
+  "The Protection of Women from Domestic Violence Act, 2005": 427,
+  "The Indian Contract Act, 1872": 340,
+  "The Negotiable Instruments Act, 1881": 275,
+  "The Hindu Succession Act, 1956": 275,
+  "The Code of Civil Procedure, 1908": 259,
+  "The Registration Act, 1908": 245,
+  "The Income Tax Act, 1961": 227,
+  "The Indian Evidence Act, 1872": 221,
+  "The Specific Relief Act, 1963": 128,
+  "The Dowry Prohibition Act, 1961": 123,
+  "Constitution of India": 122,
+  "The Indian Succession Act, 1925": 103,
+  "The Indian Easements Act, 1882": 100,
+  "The Family Courts Act, 1984": 86,
+  "The Hindu Adoptions And Maintenance Act, 1956": 79,
+  "The Securitisation And Reconstruction Of Financial Assets And Enforcement Of Security Interest Act, 2002": 79,
+  "Real Estate (Regulation And Development) Act, 2016": 79,
+  "Karnataka Land Reforms Act, 1961": 78,
+  "The Limitation Act, 1963": 71,
+  "The Special Marriage Act, 1954": 65,
+  "The Hindu Minority And Guardianship Act, 1956": 62,
+  "The Passports Act, 1967": 62,
+  "The Consumer Protection Act, 1986": 50,
+  "The Industrial Disputes Act, 1947": 47,
+  "The Indian Partnership Act, 1932": 43,
+  "The Guardians And Wards Act, 1890": 41,
+  "The Companies Act, 1956": 37,
+  "The Motor Vehicles Act, 1988": 34,
+  "The Right to Information Act, 2005": 32,
+  "The Information Technology Act, 2000": 31,
+  "The Maharashtra Rent Control Act, 1999": 24,
+  "The Reserve Bank of India Act, 1934": 23,
+  "The Maharashtra Co-Operative Societies Act, 1960": 23,
+  "The Land Acquisition Act, 1894": 21,
+  "The Maintenance And Welfare Of Parents And Senior Citizens Act, 2007": 19,
+  "The Societies Registration Act, 1860": 19,
+  "The Maharashtra Ownership Flats (Regulation of the Promotion of Construction, Sale, Management and Transfer) Act, 1963": 18,
+  "THE PAYMENT OF GRATUITY ACT, 1972": 18,
+  "The Dissolution Of Muslim Marriages Act, 1939": 17,
+  "The Citizenship Act, 1955": 16,
+  "The Indian Stamp Act, 1899": 15,
+  "The Foreign Marriage Act, 1969": 15,
+  "The Customs Act, 1962": 14,
+  "The Banking Regulation Act, 1949": 13,
+  "Bangalore Mahanagara Palike Building Bye-laws 2003": 13,
+  "The Right of Children to Free and Compulsory Education Act, 2009": 11,
+  "The Registration Of Births And Deaths Act, 1969": 11,
+  "The Maharashtra Tenancy and Agricultural Lands Act, 1948": 11,
+  "The Foreign Exchange Management Act, 1999": 11,
+  "The Mumbai Municipal Corporation Act, 1888": 10,
+  "The Prevention Of Cruelty To Animals Act, 1960": 10,
+  "Tamil Nadu Societies Registration Act, 1975": 10,
+  "The U.P. Zamindari Abolition and Land Reforms Act, 1950": 9,
+  "The Immoral Traffic (Prevention) Act, 1956": 9,
+  "Indian Divorce Act, 1869": 9,
+  "The Right To Fair Compensation And Transparency In Land Acquisition, Rehabilitation and Resettlement Act, 2013": 9,
+  "Diplomatic and Consular Officers (Oaths and Fees) Act, 1948": 8,
+  "The Prevention of Corruption Act, 1988": 8,
+  "The Advocates Act, 1961": 7,
+  "The Factories Act, 1948": 7,
+  "The Maternity Benefit Act, 1961": 6,
+  "The Competition Act, 2002": 6,
+  "Insolvency And Bankruptcy Code, 2016": 6,
+  "Andhra Pradesh Assigned Lands (Prohibition of Transfers) Act, 1977": 5,
+  "The Maharashtra Stamp Act, 1958": 5,
+  "The General Clauses Act, 1897": 5,
+  "The Central Goods and Services Tax Act, 2017": 5,
+  "The Benami Transactions (Prohibition) Act, 1988": 5,
+  "The Maharashtra Municipal Corporations Act, 1949": 5,
+  "The Delhi Rent Control Act, 1958": 5,
+  "The Railways Act, 1989": 5,
+  "The Mental Health Act, 1987": 4,
+  "The Muslim Women (protection of Rights on Marriage) Act, 2019": 3
+ },
+ "top30": [
+  [
+   "Section 498A of The Indian Penal Code, 1860",
+   881,
+   95
+  ],
+  [
+   "Section 420 of The Indian Penal Code, 1860",
+   811,
+   98
+  ],
+  [
+   "Section 13 of The Hindu Marriage Act, 1955",
+   790,
+   108
+  ],
+  [
+   "Section 406 of The Indian Penal Code, 1860",
+   767,
+   87
+  ],
+  [
+   "Section 125 of The Code of Criminal Procedure, 1973",
+   728,
+   84
+  ],
+  [
+   "Section 156 of The Code of Criminal Procedure, 1973",
+   658,
+   66
+  ],
+  [
+   "Section 506 of The Indian Penal Code, 1860",
+   508,
+   50
+  ],
+  [
+   "Section 482 of The Code of Criminal Procedure, 1973",
+   401,
+   44
+  ],
+  [
+   "Section 9 of The Hindu Marriage Act, 1955",
+   293,
+   35
+  ],
+  [
+   "Section 138 of The Negotiable Instruments Act, 1881",
+   265,
+   27
+  ],
+  [
+   "Section 500 of The Indian Penal Code, 1860",
+   249,
+   31
+  ],
+  [
+   "Section 12 of The Protection of Women from Domestic Violence Act, 2005",
+   247,
+   22
+  ],
+  [
+   "Section 494 of The Indian Penal Code, 1860",
+   224,
+   16
+  ],
+  [
+   "Section 17 of The Registration Act, 1908",
+   186,
+   14
+  ],
+  [
+   "Section 200 of The Code of Criminal Procedure, 1973",
+   183,
+   28
+  ],
+  [
+   "Section 19 of The Protection of Women from Domestic Violence Act, 2005",
+   183,
+   18
+  ],
+  [
+   "Section 18 of The Protection of Women from Domestic Violence Act, 2005",
+   161,
+   19
+  ],
+  [
+   "Section 497 of The Indian Penal Code, 1860",
+   155,
+   18
+  ],
+  [
+   "Section 20 of The Protection of Women from Domestic Violence Act, 2005",
+   142,
+   16
+  ],
+  [
+   "Section 27 of The Indian Contract Act, 1872",
+   135,
+   14
+  ],
+  [
+   "Section 24 of The Hindu Marriage Act, 1955",
+   133,
+   16
+  ],
+  [
+   "Section 504 of The Indian Penal Code, 1860",
+   131,
+   10
+  ],
+  [
+   "Section 12 of The Hindu Marriage Act, 1955",
+   126,
+   19
+  ],
+  [
+   "Section 65 of The Indian Evidence Act, 1872",
+   124,
+   6
+  ],
+  [
+   "Section 22 of The Protection of Women from Domestic Violence Act, 2005",
+   122,
+   15
+  ],
+  [
+   "Section 323 of The Indian Penal Code, 1860",
+   116,
+   6
+  ],
+  [
+   "Section 8 of The Hindu Succession Act, 1956",
+   113,
+   10
+  ],
+  [
+   "Section 340 of The Code of Criminal Procedure, 1973",
+   112,
+   11
+  ],
+  [
+   "Section 499 of The Indian Penal Code, 1860",
+   111,
+   7
+  ],
+  [
+   "Section 376 of The Indian Penal Code, 1860",
+   107,
+   9
+  ]
+ ],
+ "top20fam": [
+  [
+   "Section 498A of The Indian Penal Code, 1860",
+   881,
+   95
+  ],
+  [
+   "Section 13 of The Hindu Marriage Act, 1955",
+   790,
+   108
+  ],
+  [
+   "Section 125 of The Code of Criminal Procedure, 1973",
+   728,
+   84
+  ],
+  [
+   "Section 9 of The Hindu Marriage Act, 1955",
+   293,
+   35
+  ],
+  [
+   "Section 12 of The Protection of Women from Domestic Violence Act, 2005",
+   247,
+   22
+  ],
+  [
+   "Section 494 of The Indian Penal Code, 1860",
+   224,
+   16
+  ],
+  [
+   "Section 19 of The Protection of Women from Domestic Violence Act, 2005",
+   183,
+   18
+  ],
+  [
+   "Section 18 of The Protection of Women from Domestic Violence Act, 2005",
+   161,
+   19
+  ],
+  [
+   "Section 497 of The Indian Penal Code, 1860",
+   155,
+   18
+  ],
+  [
+   "Section 20 of The Protection of Women from Domestic Violence Act, 2005",
+   142,
+   16
+  ],
+  [
+   "Section 24 of The Hindu Marriage Act, 1955",
+   133,
+   16
+  ],
+  [
+   "Section 12 of The Hindu Marriage Act, 1955",
+   126,
+   19
+  ],
+  [
+   "Section 22 of The Protection of Women from Domestic Violence Act, 2005",
+   122,
+   15
+  ],
+  [
+   "Section 8 of The Hindu Succession Act, 1956",
+   113,
+   10
+  ],
+  [
+   "Section 3 of The Dowry Prohibition Act, 1961",
+   106,
+   9
+  ],
+  [
+   "Section 4 of The Dowry Prohibition Act, 1961",
+   95,
+   10
+  ],
+  [
+   "Section 23 of The Protection of Women from Domestic Violence Act, 2005",
+   91,
+   11
+  ],
+  [
+   "Section 25 of The Hindu Marriage Act, 1955",
+   82,
+   15
+  ],
+  [
+   "Section 5 of The Hindu Marriage Act, 1955",
+   79,
+   8
+  ],
+  [
+   "Section 21 of The Protection of Women from Domestic Violence Act, 2005",
+   78,
+   9
+  ]
+ ],
+ "labels_dist": {
+  "1": 3959,
+  "2": 1944,
+  "3": 959,
+  "4": 504,
+  "5": 251,
+  "6": 179,
+  "7": 110,
+  "8": 68,
+  "9": 42,
+  "10": 38,
+  "11": 17,
+  "12": 20,
+  "13": 10,
+  "14": 9,
+  "15": 7,
+  "16": 5,
+  "17": 1,
+  "18": 1,
+  "19": 1,
+  "23": 1,
+  "31": 1
+ },
+ "qlen": {
+  "min": 1,
+  "p10": 53,
+  "p25": 85,
+  "median": 140,
+  "p75": 228,
+  "p90": 370,
+  "p99": 606,
+  "max": 7308,
+  "mean": 181.1
+ },
+ "rare": {
+  "one": 0,
+  "two": 0,
+  "le5": 87,
+  "never": 16,
+  "unseen_test": 8
+ },
+ "pii": {
+  "email": 9,
+  "phone": 8,
+  "titled_name": 73
+ },
+ "quality": {
+  "empty": 0,
+  "nolab": 0,
+  "duplab": 171,
+  "short": 7,
+  "indic": 17,
+  "hinglish": 49,
+  "sec_mention": 1004,
+  "gold_leak": 315
+ }
+}
