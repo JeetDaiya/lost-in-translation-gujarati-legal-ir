@@ -17,4 +17,5 @@ temp.py
 *.swp
 .DS_Store
 
-.early.coverage
+.early.coveragedata/processed/emb/**/*.npy
+data/processed/emb/**/*.npy

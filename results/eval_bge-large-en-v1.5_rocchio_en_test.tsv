@@ -1,0 +1,9 @@
+run	subset	queries	nDCG@10	R@10	R@100	MAP
+bge-large-en-v1.5_rocchio_en	all	836	0.1907	0.2843	0.5919	0.1535
+bge-large-en-v1.5_rocchio_en	all_clean	769	0.1899	0.2867	0.5952	0.1538
+bge-large-en-v1.5_rocchio_en	all_leaky	67	0.1999	0.2567	0.5545	0.1496
+bge-large-en-v1.5_rocchio_en	family	323	0.2405	0.3863	0.7532	0.1784
+bge-large-en-v1.5_rocchio_en	family_clean	282	0.2501	0.4051	0.7873	0.1870
+bge-large-en-v1.5_rocchio_en	family_leaky	41	0.1746	0.2571	0.5187	0.1194
+bge-large-en-v1.5_rocchio_en	long	81	0.1798	0.2242	0.5140	0.1389
+bge-large-en-v1.5_rocchio_en	short	755	0.1919	0.2907	0.6003	0.1550

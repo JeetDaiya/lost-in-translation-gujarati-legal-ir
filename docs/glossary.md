@@ -69,4 +69,29 @@ they can match "divorce" with "dissolution of marriage".
 meaning in different languages (e.g. Gujarati and English) get similar vectors.
 That makes it possible to search English statutes with Gujarati queries directly.
 
+**Token**: the unit a neural model reads, often a word or a piece of a word ("maintenance"
+may be one token, "Hindu" one, a Gujarati word several). Models have a maximum input length in
+tokens (512 for most, 8,192 for bge-m3); anything beyond it is cut off (truncated).
+
+**Cosine similarity**: how closely two embeddings point in the same direction, from -1 to 1.
+Dense retrieval ranks documents by the cosine similarity between query and document embeddings.
+
+**Chunking (and "best chunk" / MaxP scoring)**: a document longer than the model's limit is split
+into overlapping pieces (chunks), each embedded separately. The document's score is the score of
+its best-matching chunk, so a match anywhere in a long statute counts.
+
+**Query/passage prefix (instruction)**: some embedding models were trained with a fixed text in
+front of queries and/or documents (e5: `query: ` / `passage: `; bge-large-en: an instruction
+before queries). Leaving it out makes them work worse.
+
+**Relevance feedback / Rocchio**: improve a query using documents known to be relevant (and not
+relevant). Rocchio's formula moves the query vector towards the average relevant document and away
+from the average non-relevant one: `q' = α·q + β·mean(relevant) − γ·mean(non-relevant)`.
+
+**Pseudo-relevance feedback (PRF)**: the same, but without anyone judging. It simply *assumes* the
+top k results of a first search are relevant (and, here, that results below rank 100 are not).
+
+**Query drift**: the risk of PRF. If the assumed-relevant results are actually wrong, the new query
+moves towards the wrong topic and gets worse.
+
 **Cross-lingual retrieval**: the query and the documents are in different languages.
