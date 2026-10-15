@@ -9,6 +9,12 @@ Add one row per method. Record the query language, and use the run file name fro
 
 | Date | Method (run file) | Query lang | All nDCG@10 | All R@10 | All R@100 | All MAP | Family nDCG@10 | Family R@10 | Family R@100 | Family MAP | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-10-14 | bge-m3 + Rocchio (`bge-m3_rocchio_en_test.txt`) | English | 0.1847 | 0.2774 | 0.6222 | 0.1520 | 0.2114 | 0.3444 | 0.7875 | 0.1629 | PRF, chosen on dev: k=3, β=0.25, γ=0.1. Gain over bge-m3 not significant (see below) |
+| 2026-10-14 | multilingual-e5-large + Rocchio (`multilingual-e5-large_rocchio_en_test.txt`) | English | 0.1765 | 0.2674 | 0.5470 | 0.1378 | 0.2419 | 0.3727 | 0.7057 | 0.1793 | PRF, chosen on dev: k=10, β=0.5, γ=0.25. Better top 10 (family +0.030), but **R@100 −0.030** |
+| 2026-10-14 | bge-large-en-v1.5 + Rocchio (`bge-large-en-v1.5_rocchio_en_test.txt`) | English | 0.1907 | 0.2843 | 0.5919 | 0.1535 | 0.2405 | 0.3863 | 0.7532 | 0.1784 | PRF, chosen on dev: k=3, β=0.25, γ=0.25. No real change |
+| 2026-10-14 | bge-m3 (`bge-m3_en_test.txt`) | English | 0.1802 | 0.2663 | **0.6224** | 0.1500 | 0.2012 | 0.3159 | **0.7778** | 0.1586 | Dense, multilingual, 8,192-token limit: sees whole queries. 2 statutes chunked (S194, S204). Best R@100. Scores: `results/eval_bge-m3_en_test.tsv` |
+| 2026-10-14 | multilingual-e5-large (`multilingual-e5-large_en_test.txt`) | English | 0.1700 | 0.2647 | 0.5768 | 0.1340 | 0.2119 | 0.3492 | 0.7281 | 0.1576 | Dense, multilingual, 512 tokens, `query: `/`passage: ` prefixes. 153 statutes chunked (1,111 chunks), 79 queries truncated |
+| 2026-10-14 | bge-large-en-v1.5 (`bge-large-en-v1.5_en_test.txt`) | English | **0.1932** | **0.2859** | 0.5916 | **0.1549** | **0.2366** | **0.3669** | 0.7497 | **0.1781** | Dense, **English-only** (can't take Gujarati queries; an English reference). 512 tokens, query instruction. 144 statutes chunked (1,050 chunks), 62 queries truncated |
 | 2026-10-01 | BM25 v2 (`bm25_en_v2_test.txt`) | English | 0.1289 | 0.1891 | 0.4259 | 0.0991 | 0.1783 | 0.2470 | 0.5122 | 0.1296 | **Current English baseline.** Same as v1, but the statute texts have a space after the section number (`498A. Husband`). Scores file: `results/bm25_en_test.tsv` |
 | 2026-09-30 | BM25 v1 (`bm25_en_test.txt`) | English | 0.1289 | 0.1891 | 0.4234 | 0.0990 | 0.1783 | 0.2470 | 0.5058 | 0.1295 | Pyserini defaults (k1=0.9, b=0.4, Porter stemming, stopwords removed), full query text. Texts as `498A.Husband` (glued). Run file kept, can't be regenerated |
 | 2026-09-30 | Word overlap (`overlap_dummy_test.txt`) | English | 0.0418 | 0.0809 | – | 0.0295 | 0.0583 | 0.1100 | – | 0.0356 | Sanity check only, **not a baseline**: counts distinct shared words and favours long statutes |
@@ -34,6 +40,81 @@ Add one row per method. Record the query language, and use the run file name fro
   for meaning-based (dense) retrieval.
 
 Extra BM25 numbers (printed during checking, not saved): at least one correct statute in the top 10 (Success@10) for 31% of all queries, 46% of family queries and 21% of non-family queries. Correct statute at rank 1 (Success@1): 9% all, 15% family.
+
+## Dense retrieval (English queries, 2026-10-14)
+Encoded on Colab (Tesla T4, fp16) with `scripts/dense.py`: bge-m3 took 89 s and bge-large-en 43 s, including
+the model download (e5 time not recorded). nDCG@10 / R@100 per subset
+(full table: `results/eval_*_en_test.tsv`):
+
+| Subset | Queries | BM25 v2 | bge-m3 | e5-large | bge-large-en |
+|---|---|---|---|---|---|
+| all | 836 | 0.129 / 0.426 | 0.180 / **0.622** | 0.170 / 0.577 | **0.193** / 0.592 |
+| all_clean | 769 | 0.125 / 0.426 | 0.178 / **0.625** | 0.167 / 0.580 | **0.193** / 0.597 |
+| all_leaky | 67 | 0.179 / 0.421 | **0.205** / **0.588** | 0.204 / 0.545 | 0.199 / 0.525 |
+| family | 323 | 0.178 / 0.512 | 0.201 / **0.778** | 0.212 / 0.728 | **0.237** / 0.750 |
+| family_clean | 282 | 0.175 / 0.527 | 0.205 / **0.803** | 0.218 / 0.758 | **0.246** / 0.787 |
+| family_leaky | 41 | **0.198** / 0.413 | 0.177 / **0.603** | 0.171 / 0.522 | 0.173 / 0.491 |
+| long (>512 tokens) | 81 | 0.113 / 0.313 | 0.137 / **0.517** | 0.130 / 0.442 | **0.182** / 0.499 |
+| short | 755 | 0.131 / 0.438 | 0.185 / **0.634** | 0.174 / 0.591 | **0.194** / 0.602 |
+
+"long" = the 81 test queries that e5 and/or bge-large-en had to truncate (`data/processed/long_en_test_ids.txt`,
+the union of their two lists: 79 and 62, 60 shared). Every method is scored on the same 81.
+
+**IPC 498A (S258), gold for 95 test queries** (`results/ranks_S258_test.tsv`):
+
+| Run | Rank 1 | Top 10 | Top 100 | Median rank (when in top 100) |
+|---|---|---|---|---|
+| BM25 v2 | 0 | 0 | 21 | 60 |
+| bge-m3 | 6 | 20 | 69 | 30 |
+| multilingual-e5-large | 2 | 11 | 66 | 34.5 |
+| bge-large-en-v1.5 | 1 | 12 | 55 | 30 |
+
+- **All three dense models beat BM25 on every subset except family_leaky**, by about +0.04 to +0.06 nDCG@10
+  and +0.15 to +0.20 R@100 on all queries.
+- **bge-large-en is best at the top of the list** (nDCG@10, R@10, MAP). **bge-m3 finds the most correct statutes in
+  the top 100** (R@100 0.62 all, 0.78 family), which makes it the best first stage for a re-ranker. The gaps between
+  the three dense models (~0.01–0.03 nDCG@10) are small and not yet tested for significance.
+- **Truncation:** long queries are harder for every method, including BM25 and bge-m3, which read them in full.
+  So the drop isn't caused by truncation alone. bge-large-en, which truncates, is still the best on long queries
+  (0.182). On 81 queries this is a weak signal, but there's no sign that cutting at 512 tokens hurt.
+- **Leaky queries:** on family_leaky (41 queries) BM25 is best at nDCG@10, because those queries contain the section number,
+  which keyword matching uses directly. Dense models don't use exact numbers that way.
+- **498A:** dense models get it into the top 10 for 11–20 of the 95 queries (BM25: never). bge-m3 is best, but it
+  still misses the top 10 for ~80% of 498A queries.
+
+## Rocchio pseudo-relevance feedback (2026-10-14)
+`q' = q + β·mean(top-k) − γ·mean(ranks 101+)`, setting chosen per model on dev nDCG@10 out of 39
+(`results/rocchio_<model>_dev_grid.tsv`), then run once on test.
+
+**Dev (where the setting was chosen), nDCG@10:**
+
+| Model | No feedback | Negatives only (best) | Positive only (best) | Both (chosen) |
+|---|---|---|---|---|
+| bge-m3 | 0.1800 | 0.1826 | 0.1853 | 0.1869 (k=3, β=0.25, γ=0.1) |
+| e5-large | 0.1661 | 0.1699 | 0.1692 | 0.1710 (k=10, β=0.5, γ=0.25) |
+| bge-large-en | 0.1816 | 0.1844 | 0.1860 | 0.1886 (k=3, β=0.25, γ=0.25) |
+
+**Test, change from the plain dense run, with a paired randomization test** (10,000 permutations,
+two-sided; p < 0.05 = probably not chance):
+
+| Model | nDCG@10 all | nDCG@10 family | R@100 all | R@100 family |
+|---|---|---|---|---|
+| bge-m3 | +0.004 (p=0.14) | +0.010 (p=0.07) | −0.000 (p=0.97) | +0.010 (p=0.15) |
+| e5-large | +0.007 (p=0.04) | **+0.030 (p<0.001)** | **−0.030 (p<0.001)** | −0.022 (p=0.02) |
+| bge-large-en | −0.003 (p=0.35) | +0.004 (p=0.40) | +0.000 (p=0.96) | +0.004 (p=0.52) |
+
+498A (95 queries) in the top 10: bge-m3 20 → 19, e5 11 → 10, bge-large-en 12 → 12. No help there.
+
+- **Small effect overall.** On dev every model gains ~0.005–0.007 nDCG@10. On test only e5's gain is
+  significant, and for bge-m3 and bge-large-en the change is within chance.
+- **Your negative-term idea works a little.** On dev, γ alone gives +0.003–0.004, and the best setting
+  uses both terms for every model. It is close to subtracting the average statute, which removes the "legal
+  text" direction all statutes share.
+- **e5 shows the trade-off of PRF.** Its chosen setting is the strongest (10 feedback statutes, β=0.5). It
+  moves correct statutes into the top 10 (family nDCG@10 0.212 → 0.242, now above plain bge-large-en),
+  but it pushes others out of the top 100 (R@100 −0.03, 75 queries worse vs 28 better). That's query drift.
+- These p-values come from 12 tests, so one "significant" result in 12 could be luck. The e5 results
+  (p<0.001) are solid; p=0.04 is borderline.
 
 ## Notes for the report
 - For the language-gap question, put English and Gujarati rows of the same method next
