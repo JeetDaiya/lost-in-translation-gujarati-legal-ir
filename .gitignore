@@ -16,3 +16,5 @@ temp.py
 .idea/
 *.swp
 .DS_Store
+
+.early.coverage
