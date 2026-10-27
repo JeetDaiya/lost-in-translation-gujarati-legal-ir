@@ -31,6 +31,14 @@ except ImportError:
 ID_RE = re.compile(r"^(train|dev|test)-\d+$")
 MAX_WORDS_PER_PIECE = 100  # long run-on sentences are cut into pieces of this size
 
+# Forum text often has no space after a full stop ("years.my"), which stops
+# sentence splitting and leaves English words untranslated. Add the space,
+# but leave abbreviations (b.tech, i.e., Rs.500) and domains (.com) alone.
+GLUED = re.compile(r"([A-Za-z0-9]{2})([.?!,])(?!(?:com|in|org|net|co)\b)([A-Za-z])")
+
+
+def fix_spacing(text):
+    return GLUED.sub(r"\1\2 \3", text)
 
 def pick_device():
     if torch.cuda.is_available():
@@ -169,6 +177,8 @@ def main():
             owners, sents = [], []
             for k, it in enumerate(chunk):
                 text = it["text"]
+                if args.src == "eng_Latn":
+                    text = fix_spacing(text)
                 if args.max_words:
                     text = " ".join(text.split()[:args.max_words])
                 for s in (pieces(text) if text.strip() else []):
