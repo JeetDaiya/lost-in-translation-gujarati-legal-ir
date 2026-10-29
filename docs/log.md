@@ -2,6 +2,52 @@
 
 Newest first. One entry per task: what changed, why, and how it was checked.
 
+## 2026-10-29
+- **Gujarati → English test translation with the 200M model** (for A4, translator comparison), on
+  Colab with `ai4bharat/indictrans2-indic-en-dist-200M` (beams=5) →
+  `data/processed/queries_test_gu2en_200m.tsv`. 836 queries in 1,421 s on a T4 (8,629 sentences,
+  2 stuck sentences retried). Checked: 836 rows, all IDs, no duplicates, no stuck or empty rows.
+  Compared with the 1B back-translation on the same queries: word ratio median 1.01 (same), 78% of
+  the original English word types come back (1B: 79%), section numbers kept 87/92 (same), dropped
+  sentence starts in 4 queries (2 family: test-0110, 0210, 0692, 0781) vs 6 for 1B; 2 of them
+  (0210, 0781) are dropped by both models. So by these rough checks the two are very close; A4's retrieval
+  scores will decide. Found: 6 Gujarati words left untranslated in 5 queries (test-0233, 0493, 0513,
+  0678, 0756), each glued to punctuation or English (`પ્રશ્ન-1.Can`, `#પ્રથમ`); harmless for retrieval.
+  Not fixed (same reason as the 1B errors). Note: on Drive, the shared `IT550/output/` folder holds
+  header-only (14-byte) `queries_{test,dev}_gu2en.tsv`; the full files are the ones in `data/processed/`.
+
+## 2026-10-28
+- **Gujarati → English back-translation of test and dev** (strategy A input), on Colab with
+  `ai4bharat/indictrans2-indic-en-1B` (beams=5) → `data/processed/queries_test_gu2en.tsv`,
+  `queries_dev_gu2en.tsv`. Checked: 836 / 826 rows, all IDs present, no duplicates, no stuck or
+  empty rows, no Gujarati script left; word count vs original English median 1.01; 79% (test) /
+  78% (dev) of the original English word types come back; section numbers kept 87/92 (test,
+  3 of the 5 misses are glued like `173crpc`, real losses test-0519 s.68, test-0697 s.306) and 171/172 (dev).
+  Found: the model sometimes drops the first part of a sentence (back-translation < 75% of the
+  original length: 6 test, 3 of them family, and 12 dev; e.g. test-0781 loses the false-case/FIR
+  part). Not tied to sentence length. **Left unfixed on purpose:** it is a real strategy-A error and
+  belongs in the language gap. Minor: test-0368 has ~60 repeated `*`, dev-0532 ends with a Hindi word.
+  The 200M translator run for A4 followed on 2026-10-29.
+- **English → Gujarati translation of dev** (same model and settings as test) →
+  `data/processed/queries_dev_gu.tsv`. Checked: 826 rows, all IDs, in ID order, no stuck, empty or
+  mostly-English rows, word ratio median 1.00, dev-0271 (7,268 words) translated to the end.
+  Found: dev-0764 is Hindi in Devanagari, so the output is invented text (2 test, 1 dev, 14 train
+  queries contain Devanagari); dev-0707's `=====` line became `= = = …` (harmless); `[NAME]` is
+  sometimes translated to `[નામ]` and sometimes kept, even within one query (dev-0434).
+
+## 2026-10-27
+- **Stuck translations fixed** in `scripts/translate.py`, and test re-translated where needed.
+  Problem: in the first English → Gujarati test run, 17 of 836 outputs got stuck (16 in a run of
+  hundreds of dots that dropped the rest of the query, triggered by `....` in the English; test-0794
+  repeated one word ~30 times). Fix: runs of dots in English input are collapsed to one full stop
+  before translating, and any output sentence that is still stuck (10+ dots, or a 2+ character
+  word 5+ times in a row) is translated once more with `no_repeat_ngram_size=3`; other sentences
+  are unchanged. The 17 rows were deleted and re-translated on Colab; `queries_test_gu.tsv` moved
+  from `results/` to `data/processed/`. Checked: 836 rows, all IDs, no stuck/empty rows, the 17
+  rows now have word counts close to the English (e.g. test-0297 12 → 47 words vs 37 in English).
+  Known weak spots for the hand-check: English typos are translated literally ("wuashing" →
+  washing, test-0297), and Hindi written in Latin letters stays Hindi (test-0472).
+
 ## 2026-10-14
 - **Git repository set up** for sharing on GitHub. Added `.gitignore` (excludes `__pycache__`, venvs,
   the rebuildable Lucene index `data/processed/bm25_en_index/`, and the scratch `temp.py`),
