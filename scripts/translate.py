@@ -40,6 +40,19 @@ GLUED = re.compile(r"([A-Za-z0-9]{2})([.?!,])(?!(?:com|in|org|net|co)\b)([A-Za-z
 def fix_spacing(text):
     return GLUED.sub(r"\1\2 \3", text)
 
+# Runs of dots ("....") in the input make the model emit hundreds of dots and
+# drop the rest of the sentence, so collapse them to one full stop first.
+DOTS = re.compile(r"\s*(?:\.\s*){2,}|…")
+
+def fix_dots(text):
+    return DOTS.sub(". ", text)
+
+# A stuck output: a long run of dots, or the same word 5+ times in a row.
+DEGENERATE = re.compile(r"\.{10,}|(\S{2,}\s+)\1{4,}")
+
+def is_degenerate(text):
+    return bool(DEGENERATE.search(text))
+
 def pick_device():
     if torch.cuda.is_available():
         return "cuda", torch.float16
@@ -116,13 +129,14 @@ def write_item(f, fmt, item, translation, text_field):
     f.flush()
 
 
-def translate_batch(sents, tok, model, ip, args, device):
+def translate_batch(sents, tok, model, ip, args, device, **gen_extra):
     batch = ip.preprocess_batch(sents, src_lang=args.src, tgt_lang=args.tgt)
     enc = tok(batch, truncation=True, padding="longest", return_tensors="pt",
               return_attention_mask=True).to(device)
     with torch.no_grad():
         out = model.generate(**enc, use_cache=not args.no_cache, min_length=0,
-                             max_length=256, num_beams=args.beams, num_return_sequences=1)
+                             max_length=256, num_beams=args.beams, num_return_sequences=1,
+                             **gen_extra)
     dec = tok.batch_decode(out, skip_special_tokens=True, clean_up_tokenization_spaces=True)
     return ip.postprocess_batch(dec, lang=args.tgt)
 
@@ -168,7 +182,7 @@ def main():
 
     new_file = not args.output.exists()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    t0, n_sents, n_items = time.time(), 0, 0
+    t0, n_sents, n_items, n_retried = time.time(), 0, 0, 0
     with args.output.open("a", encoding="utf-8") as f:
         if new_file and header is not None and fmt == "tsv":
             f.write(header + "\n")
@@ -178,7 +192,7 @@ def main():
             for k, it in enumerate(chunk):
                 text = it["text"]
                 if args.src == "eng_Latn":
-                    text = fix_spacing(text)
+                    text = fix_spacing(fix_dots(text))
                 if args.max_words:
                     text = " ".join(text.split()[:args.max_words])
                 for s in (pieces(text) if text.strip() else []):
@@ -191,6 +205,15 @@ def main():
                 idx = order[b:b + args.batch_size]
                 for i, o in zip(idx, translate_batch([sents[i] for i in idx], tok, model, ip, args, device)):
                     trans[i] = o
+            # Retry stuck sentences once, forbidding any repeated 3-word sequence.
+            # Only these sentences get the extra setting; the rest are unchanged.
+            stuck = [i for i, t in enumerate(trans) if is_degenerate(t)]
+            for b in range(0, len(stuck), args.batch_size):
+                idx = stuck[b:b + args.batch_size]
+                for i, o in zip(idx, translate_batch([sents[i] for i in idx], tok, model, ip,
+                                                     args, device, no_repeat_ngram_size=3)):
+                    trans[i] = o
+            n_retried += len(stuck)
             per_item = [[] for _ in chunk]
             for k, t in zip(owners, trans):
                 per_item[k].append(t)
@@ -204,7 +227,8 @@ def main():
                   f"{n_sents / el:.2f} sent/s", file=sys.stderr)
 
     print(f"Done: {n_items} items, {n_sents} sentences in {time.time() - t0:.0f}s "
-          f"on {device} ({args.model}, beams={args.beams})", file=sys.stderr)
+          f"on {device} ({args.model}, beams={args.beams}); "
+          f"{n_retried} stuck sentences retried", file=sys.stderr)
 
 
 if __name__ == "__main__":
