@@ -54,6 +54,56 @@ Add each new method here: the command, what it writes, and how long it takes.
 python scripts/flag_leaky.py       # writes data/processed/leaky_test_ids.txt, prints 5 examples
 ```
 
+### Mask personal details in queries
+```
+python scripts/mask_pii.py data/processed/queries_test.tsv data/processed/queries_dev.tsv \
+    data/processed/queries_train.tsv --review-dir ~/it550_masking_review --no-spacy
+```
+Writes `queries_{split}_masked.tsv` next to each input and prints how many queries changed and
+how many `[NAME]`/`[EMAIL]`/`[PHONE]` it inserted. **Always pass `--no-spacy`:** the committed masked
+files are the regex-only output (spaCy was rejected, see [data.md](data.md)), and without the flag the script
+tries to import spaCy (not in `requirements.txt`) and masks many more words. The review folder holds
+the **original** personal details, so keep it outside the repo and delete it after checking.
+
+### Translate queries (Colab, IndicTrans2)
+`scripts/translate.py` needs a GPU and `transformers`, so it runs on Google Colab, not locally.
+The notebooks in `notebooks/` do the setup and call it:
+
+| Notebook | Does |
+|---|---|
+| `translate_colab.ipynb` | English → Gujarati, test (`queries_test_masked.tsv` → `queries_test_gu.tsv`) |
+| `dev_translate.ipynb` | English → Gujarati, dev |
+| `gujToEng.ipynb` | Gujarati → English with the 1B model, test and dev |
+
+They expect Google Drive folder `MyDrive/IT550/` with `scripts/translate.py`, `input/` (the
+files to translate) and `output/`, plus a Colab secret `HF_TOKEN`. Copy the results from `output/`
+into `data/processed/`. The core command:
+```
+python scripts/translate.py --input in.tsv --output out.tsv \
+    --model ai4bharat/indictrans2-en-indic-1B --src eng_Latn --tgt guj_Gujr --no-cache
+```
+Gujarati → English: `--model ai4bharat/indictrans2-indic-en-1B --src guj_Gujr --tgt eng_Latn`
+(200M: `ai4bharat/indictrans2-indic-en-dist-200M`; no notebook for the 200M run is in the repo).
+Re-running with the same `--output` resumes (done IDs are skipped). The 200M test run took 1,421 s on a T4.
+Check the output with the counts in the log entries (rows, IDs present, no stuck or empty rows).
+
+Settings that matter (all in the notebooks / `translate.py`):
+- Install `"transformers>=4.51,<5"`: Nisarg reports version 5 breaks IndicTransToolkit.
+- `--no-cache`: Nisarg reports a known incompatibility in IndicTrans2's model code needs it.
+- Beam size 5; float16 on the GPU. Sentences are split with NLTK (English) or the Indic NLP Library
+  (Gujarati); a very long run-on sentence is cut into pieces of 100 words.
+- Only for English input, `translate.py` first collapses runs of dots and adds a space after a full
+  stop that is glued to the next word (`years.my` → `years. my`, leaving abbreviations, domains and
+  decimals alone). Gujarati → English input is not touched. So the Gujarati queries come from slightly
+  cleaned English, while the BM25 baseline uses the raw English (see the open question in decisions.md).
+- Nisarg reports model revision `89cd0007fd7b9e0693a2fd4404d187e07dac79fd` for en→gu 1B and about
+  2 sentences/s (about 6 s per query). Neither is recorded in the repo.
+
+### Sample queries for hand translation
+```
+python scripts/sample_handtrans.py    # writes data/processed/handtrans_sample.tsv (40 test queries, seed 42)
+```
+
 ### BM25, English queries (baseline)
 ```
 python scripts/bm25_en.py          # needs build_ids.py outputs; about 10 seconds
@@ -61,11 +111,28 @@ python scripts/bm25_en.py          # needs build_ids.py outputs; about 10 second
 Builds the Lucene index `data/processed/bm25_en_index/` (rebuilt from scratch every time),
 searches all 836 test queries (top 100), and writes `runs/bm25_en_v2_test.txt`. It then scores
 both v1 (`runs/bm25_en_test.txt`, frozen) and v2 on 6 subsets (all / all_clean / all_leaky /
-family / family_clean / family_leaky) and writes `results/bm25_en_test.tsv` (with a `run` column). Uses Pyserini 2.4.0 (already in `../venv`, needs Java 21+).
+family / family_clean / family_leaky) and writes `results/bm25_en_test.tsv` (with a `run` column). Uses Pyserini 2.4.0 (installed by `requirements.txt`, needs Java 21+).
 The Java log lines (INFO/WARN) it prints are normal.
 
 **Needs internet:** importing Pyserini 2.4.0 downloads index metadata from
 `raw.githubusercontent.com`, even though we don't use it. If it fails with
 `URLError ... handshake operation timed out`, the cause is Claude Code's sandboxed network,
 not GitHub. **Run Pyserini scripts in a separate terminal** (outside Claude Code). Commands
-with the `!` prefix inside Claude Code also go through the sandbox and fail.
+with the `!` prefix inside Claude Code also go through the sandbox and fail. (On 2026-10-30 it worked
+inside the sandbox 4 times out of 5, and the failed run worked when repeated, so the timeout is intermittent.)
+
+### BM25 language gap (English vs English → Gujarati → English)
+Runs the same BM25 on other query files. `bm25_en.py` takes `--queries FILE`, `--run-name NAME` and
+`--fix-spacing` (adds a space after a full stop or comma glued to the next word, rule in `scripts/text_norm.py`,
+identical to `translate.py`). A custom `--run-name` is required with the other two options, writes only
+`runs/NAME_test.txt` and skips the v1/v2 results table. Each call rebuilds the index (about 10 seconds), so run them one at a time:
+```
+python scripts/bm25_en.py --queries data/processed/queries_test_masked.tsv --run-name bm25_en_masked
+python scripts/bm25_en.py --queries data/processed/queries_test_masked.tsv --run-name bm25_en_masked_spacefix --fix-spacing
+python scripts/bm25_en.py --queries data/processed/queries_test_gu2en.tsv --run-name bm25_gu2en_1B
+python scripts/bm25_en.py --queries data/processed/queries_test_gu2en_200m.tsv --run-name bm25_gu2en_200M
+python scripts/evaluate_gap.py     # needs the 4 runs above + runs/bm25_en_v2_test.txt (the unmasked baseline)
+```
+`evaluate_gap.py` stops if R1u does not reproduce `results/bm25_en_test.tsv`, or if a run is missing queries.
+It writes `results/language_gap_bm25.md` (6 metrics on 4 query subsets, English-vs-translated gaps, paired t-test
+and randomisation test on per-query nDCG@10; about 20 seconds). Re-running it gives the same p-values (fixed seed).
