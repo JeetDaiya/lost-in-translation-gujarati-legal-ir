@@ -2,7 +2,48 @@
 
 Newest first. One entry per task: what changed, why, and how it was checked.
 
+## 2026-10-30
+- **First language-gap numbers for BM25** (English vs English → Gujarati → English). Added
+  `scripts/text_norm.py` (the `fix_spacing` rule, identical to `translate.py`; changes 198 of 836 masked
+  test queries), options `--queries`, `--run-name` and `--fix-spacing` in `scripts/bm25_en.py` (a custom
+  `--run-name` writes only `runs/<name>_test.txt` and skips the v1/v2 table; with no options the code path is
+  unchanged, but I did not re-run it), and `scripts/evaluate_gap.py` → `results/language_gap_bm25.md`
+  (R@5/10/20, nDCG@10, MAP, MRR@10 on all / family / all_clean / family_clean, plus paired t-test and
+  sign-flip randomisation test on per-query nDCG@10). New runs: `bm25_en_masked`, `bm25_en_masked_spacefix`,
+  `bm25_gu2en_1B` (A1), `bm25_gu2en_200M` (A2); R1u is the existing `bm25_en_v2_test.txt`.
+  Result: masking and the spacing fix have no effect (nDCG@10 0.1289 in all three English runs).
+  Round-trip gap on family (323): nDCG@10 −7.7% with 1B (p≈0.017) and −12.1% with 200M (p≈0.0005); without
+  leaky queries (282) −7.8% and −12.6%; on all 836 about −4.5% / −4.4% (p≈0.07 / 0.15, not significant). 1B beats 200M
+  on family (p≈0.02), equal on all.
+  Checked: R1u reproduces `results/bm25_en_test.tsv` (nDCG@10, R@10, MAP on all 4 subsets); every run has all
+  836 query IDs; the t-test and randomisation p-values agree. The spacing-fix run failed once on the Pyserini
+  network timeout and was simply re-run. Caveats: the Gujarati queries are machine-translated from English, so
+  this measures round-trip translation loss, not real Gujarati text; BM25's ceiling is low (about 0.13), so
+  the absolute gap is small; about 15 tests were run with no multiple-comparison correction. Note: the
+  translated query files are at `data/processed/queries_*_gu*.tsv` (not a `translations/` folder) and
+  are tracked in git. Not done: `results.md` and `how_to_run.md` not yet updated for these runs.
+
 ## 2026-10-29
+- **Docs brought up to date and checked against the files** (data.md, decisions.md,
+  how_to_run.md, README.md, CLAUDE.md layout). Found: the masking script, masked queries,
+  translation notebooks and `handtrans_sample.tsv` were not documented, `data.md` still said names
+  were "not handled", and `how_to_run.md` still pointed at `../venv`. Added: a "Masked queries" section,
+  the translate/mask/sample commands, and four decisions (masking, IndicTrans2 1B on Colab, back-translation
+  models, errors left unfixed). Checked: all 11 `queries_*.tsv` have the right row counts
+  (6,465 / 826 / 836), header, no duplicate or missing IDs, no empty rows; dev files are in ID
+  order, the three test translation files are not; `sample_handtrans.py` re-runs to an identical file.
+  Not run: `translate.py` (needs a GPU). Open: `requirements.txt` lacks the translation packages; the two
+  untracked `requirements-freeze-py312*.txt` are not described anywhere.
+- **Teammate's report added to the docs** (Nisarg's summary of his masking and translation work, which
+  he hadn't documented). Checked against the repo: the committed `_masked.tsv` files are exactly the
+  **regex-only** output of `mask_pii.py` (re-ran its rules on all three splits: 0 differences), so spaCy was
+  **not** used, and my earlier same-day wording that it was is corrected. Name examples like "Deepika" and
+  "Somnath" come from the "my name is X" rule. Also confirmed: test-0019/0048/0042/0255 errors, the
+  `[ઇમેઇલ]`/`[ફોન]` placeholders, `data/raw/` and unmasked queries still tracked in git, real names still
+  in `ilsic_exploration.md`. Not in the repo, so recorded as reported only: `statute_texts_gu.jsonl`,
+  family dev/train translations, model revision hash, speed, the "spaCy flagged ~4,900 names" figure.
+  Found: there is no `nisarg` branch locally or on origin (his work reached `main` through PRs #2 and #3),
+  and the script's spaCy step is on by default, so it must be run with `--no-spacy`.
 - **Gujarati → English test translation with the 200M model** (for A4, translator comparison), on
   Colab with `ai4bharat/indictrans2-indic-en-dist-200M` (beams=5) →
   `data/processed/queries_test_gu2en_200m.tsv`. 836 queries in 1,421 s on a T4 (8,629 sentences,
@@ -36,6 +77,14 @@ Newest first. One entry per task: what changed, why, and how it was checked.
   sometimes translated to `[નામ]` and sometimes kept, even within one query (dev-0434).
 
 ## 2026-10-27
+- **Personal-detail masking and first English → Gujarati run** (logged late, on 2026-10-29, from
+  commit f9da8fa and a check of the files). `scripts/mask_pii.py` writes `queries_{train,dev,test}_masked.tsv`
+  (regex rules only; the spaCy step in the script was not used); `scripts/translate.py` translated
+  the masked test queries to Gujarati with IndicTrans2 1B. Checked on 2026-10-29: queries changed
+  183 train / 25 dev / 20 test; no email or 10-digit mobile left in any split. Found: names are only
+  partly masked (missed e.g. Vaiyaapuri, Rohit Seth, Ramesh, `Mrs.B`), about half of the 709 name
+  replacements are placeholders like `Mr. X`, and the titled-name pattern sometimes swallows the
+  next sentence's first word. Not fixed; see data.md.
 - **Stuck translations fixed** in `scripts/translate.py`, and test re-translated where needed.
   Problem: in the first English → Gujarati test run, 17 of 836 outputs got stuck (16 in a run of
   hundreds of dots that dropped the rest of the query, triggered by `....` in the English; test-0794

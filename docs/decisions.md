@@ -22,15 +22,35 @@ is settled, move it to "Made" with the date and the reason.
 | 2026-09-30 | "Leaky" query = mentions a gold section number (section/sec/s./u/s + number, Act abbreviation + number either way round, bare number+letter). Only the number is compared, not the Act. Report all / clean / leaky | A keyword method gets free hits on these. Checked all 67 matches by hand-reading their context and found no false positives |
 | 2026-10-01 | Add a space after the leading section number in every statute text (`498A.Husband` → `498A. Husband`). Keep the v1 BM25 run file, and evaluate v1 and v2 side by side | Lets keyword methods match "498A". The v1 run can't be regenerated (no git), so its file is kept as the record |
 | 2026-09-30 | Never cut queries short. Raise Lucene's max query terms from 1,024 to 100,000 instead of truncating to the first ~500 words | Cutting would change the input and throw away information. Checked 2026-10-01: the limit counts distinct terms after stopword removal and stemming, and no query in any split reaches it (max 928 terms, dev-0271, which is 7,308 words; test max 387). So the raise is only a safeguard and doesn't change any result |
+| 2026-10-27 | Mask names, emails and phone numbers (`scripts/mask_pii.py`, **regex rules only**) before translating, and translate the masked copies. English baseline results keep using the unmasked queries | Names get transliterated and may confuse the retriever; masking also protects privacy. Names are only partly masked (see data.md) |
+| 2026-10-27 | No spaCy NER for names (reported by Nisarg) | It flagged about 4,900 "names" in train alone, mostly places and legal or family words (Divorce, Maintenance, Will, Gift Deed, Grandfather); masking those would remove the words that identify the law. Run the script with `--no-spacy` |
+| 2026-10-27 | Translate on Colab (free T4) from a Google Drive folder (`MyDrive/IT550/{input,scripts,output}`), not from the repo | Only masked data leaves the laptop |
+| 2026-10-27 | Gujarati queries come from machine translation with IndicTrans2 (`ai4bharat/indictrans2-en-indic-1B`, beams=5), run on Colab, for **all** test (836) and dev (826) queries, not only the family subset | Open model run on free Colab, so no paid API (those need agreement first). Train is not translated |
+| 2026-10-28 | Gujarati → English back-translation uses IndicTrans2 1B for test and dev. On 2026-10-29 a 200M model was also run on test, for the translator comparison | Input for the "translate the query" strategy |
+| 2026-10-30 | Keep the English baselines without the spacing fix (`--fix-spacing` in `bm25_en.py` stays off by default). Masked English queries give the same scores as unmasked, so masking needs no separate baseline | R1 vs R1s (masked, with vs without the fix): nDCG@10 0.1289 vs 0.1289 (p=0.99), and the top 10 changes for 130 of 836 queries, so no measurable effect on BM25. R1u vs R1: identical to 4 decimals (p=0.50), 14 queries differ. The Gujarati queries came from cleaned English (`translate.py`), but for BM25 this does not change the language-gap comparison. Revisit for dense retrieval (`results/language_gap_bm25.md`) |
+| 2026-10-28 | Translation errors (dropped sentence starts, literal typos, Hindi queries) are **not** fixed by hand | They are real errors of the pipeline and part of what the language gap measures |
 
 ## Open
 - **How to bridge Gujarati and English** (the main research question): translate the
   query, translate the statutes, or use multilingual embeddings. Probably compare more than one.
-- **How to get Gujarati queries**: machine translation (which tool? paid APIs need
-  agreement first), with manual checking by the team. Also decide how many to translate:
-  family test only (323, about 63k words) or all of test (836, about 150k words).
-- **Mask names/emails/phones before translation?** Names get transliterated and may
-  confuse the retriever. Masking also protects privacy.
+  Only the query-translation inputs exist so far; no Gujarati retrieval has been run.
+- **Check the Gujarati translations by hand?** `handtrans_sample.tsv` has 40 test queries picked
+  for the team to translate by hand and compare with the machine output. No hand translations are
+  in the repo yet.
+- **Is masking final?** The masker misses names with no title and no "my name is" ("I am Bhargav",
+  "my mother – X") and over-captures some titled names (data.md, "Masked queries"). Add the two extra
+  rules Nisarg offered, or accept it? Keep the `@handle` rule or not?
+- **Untrack `data/raw/` and the unmasked query files from git?** Nisarg tried and reverted it, so
+  raw, unmasked data is still tracked. Also scrub the real names quoted in `ilsic_exploration.md`?
+- **Apply the English spacing/dot fix (`translate.py`) to the English queries in all experiments?**
+  The Gujarati queries were made from cleaned English, but the BM25 baseline uses the raw English,
+  so the English-vs-Gujarati gap is not measured on identical text.
+- **Family dev and train subsets:** generate `family_dev_ids.txt` and `family_train_ids.txt`, and use a
+  family-only dev set? Ask Nisarg which family dev/train translations he already ran (none are in the repo).
+- **Statutes translated to Gujarati:** Nisarg reports `statute_texts_gu.jsonl` (567 statutes, in full);
+  it is not in the repo. Needed for the "translate the statutes" strategy.
+- **Hand-written Gujarati set:** regenerate `handtrans_sample.tsv` from the masked queries, then write the
+  hand translations (not started). Did Nisarg start a `translation_errors.md`?
 - **Long statutes** (e.g. CrPC 125, 2,045 words; Income Tax s.10, 28,902 words): split
   them into chunks for models with input limits?
 - **Secondary numbers**: also report the strict family subset (219) and/or a family-only pool?

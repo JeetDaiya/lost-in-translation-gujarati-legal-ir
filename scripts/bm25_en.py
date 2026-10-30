@@ -13,7 +13,13 @@ Versions (same method and settings; only the statute texts differ):
   v2  bm25_en_v2  texts as "498A. Husband ..." (space after the section number, build_ids.py)
 
 Usage: python scripts/build_ids.py, python scripts/flag_leaky.py, then python scripts/bm25_en.py
+
+Other query files (same index and settings), writes runs/<run-name>_test.txt only and does not
+touch the v1/v2 results table:
+  python scripts/bm25_en.py --queries data/processed/queries_test_masked.tsv --run-name bm25_en_masked
+  python scripts/bm25_en.py --queries ... --run-name ... --fix-spacing   # add a space after "years.my"
 """
+import argparse
 import json
 import shutil
 from pathlib import Path
@@ -24,14 +30,29 @@ from pyserini.index.lucene import LuceneIndexer
 from pyserini.search.lucene import LuceneSearcher
 from jnius import autoclass  # must come after pyserini, which sets up the Java classpath
 
+from text_norm import fix_spacing
+
 ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
 INDEX = PROCESSED / "bm25_en_index"
 RUN_NAME = "bm25_en_v2"
 V1_RUN_PATH = ROOT / "runs" / "bm25_en_test.txt"  # frozen v1 run, evaluated alongside
-RUN_PATH = ROOT / "runs" / f"{RUN_NAME}_test.txt"
 RESULTS_PATH = ROOT / "results" / "bm25_en_test.tsv"
 TOP_K = 100
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--queries", type=Path, default=PROCESSED / "queries_test.tsv",
+                help="TSV with header, then query_id<TAB>text (default: queries_test.tsv)")
+ap.add_argument("--run-name", default=RUN_NAME,
+                help="name in the run file and in runs/<name>_test.txt (required with --queries/--fix-spacing)")
+ap.add_argument("--fix-spacing", action="store_true",
+                help="add a space after a full stop/comma glued to the next word (default: off)")
+args = ap.parse_args()
+CUSTOM = args.run_name != RUN_NAME
+if (args.queries != PROCESSED / "queries_test.tsv" or args.fix_spacing) and not CUSTOM:
+    ap.error("--queries/--fix-spacing need their own --run-name, so the v2 baseline is not overwritten")
+RUN_NAME = args.run_name
+RUN_PATH = ROOT / "runs" / f"{RUN_NAME}_test.txt"
 
 # ---------------------------------------------------------------- 1. Index
 shutil.rmtree(INDEX, ignore_errors=True)  # rebuild from scratch on every run
@@ -50,9 +71,11 @@ autoclass("org.apache.lucene.search.IndexSearcher").setMaxClauseCount(100_000)
 searcher = LuceneSearcher(str(INDEX))
 print(f"{INDEX.relative_to(ROOT)}: {searcher.num_docs} statutes indexed")
 
-with open(PROCESSED / "queries_test.tsv", encoding="utf-8") as f:
+with open(args.queries, encoding="utf-8") as f:
     next(f)  # header
     queries = [line.rstrip("\n").split("\t", 1) for line in f]
+if args.fix_spacing:
+    queries = [(query_id, fix_spacing(text)) for query_id, text in queries]
 
 RUN_PATH.parent.mkdir(exist_ok=True)
 n_hits = []
@@ -68,6 +91,8 @@ print(f"{RUN_PATH.relative_to(ROOT)}: {len(queries)} queries; "
       f"{sum(n < TOP_K for n in n_hits)} got fewer than {TOP_K} results (min {min(n_hits)})")
 
 # ---------------------------------------------------------------- 4-5. Evaluate and save
+if CUSTOM:
+    raise SystemExit("custom run: evaluate it with scripts/evaluate_gap.py")
 measures = [nDCG @ 10, R @ 10, R @ 100, AP]
 qrels = list(ir_measures.read_trec_qrels(str(PROCESSED / "qrels_test.txt")))
 runs = [("bm25_en", V1_RUN_PATH), (RUN_NAME, RUN_PATH)]

@@ -20,8 +20,9 @@ python scripts/build_ids.py         # should print 567 statutes, 6465/826/836 qu
 ## Layout
 ```
 data/raw/         original ILSIC files (read-only, never modify)
-data/processed/   generated files (IDs, qrels, queries)
+data/processed/   generated files (IDs, qrels, queries, masked and translated queries)
 scripts/          re-runnable Python scripts
+notebooks/        Colab notebooks that run scripts/translate.py (needs a GPU)
 runs/             TREC run files, one per method
 results/          evaluation outputs
 docs/             background, data formats, decisions, results, how-to-run, work log

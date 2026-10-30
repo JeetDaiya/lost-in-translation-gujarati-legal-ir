@@ -46,7 +46,8 @@ Full findings: ilsic_exploration.md. Read it before any data work.
 - Lettered sections (e.g. HMA 13B) seem merged into the base section (HMA 13);
   171 queries list the same label twice. Deduplicate.
 - Labels use old criminal law only (IPC/CrPC, not BNS/BNSS).
-- Layperson queries are NOT name-masked; ~4% mention their own answer's section number.
+- Layperson queries are NOT name-masked in the raw data (masked copies for translation:
+  data/processed/queries_*_masked.tsv, see docs/data.md); ~4% mention their own answer's section number.
 - Labels are noisy (they come from lawyers' answers).
 
 ## Conventions
@@ -62,6 +63,7 @@ Full findings: ilsic_exploration.md. Read it before any data work.
 data/raw/         original ILSIC files (read-only)
 data/processed/   generated files (IDs, qrels, queries, translations)
 scripts/          re-runnable Python scripts
+notebooks/        Colab notebooks that run scripts/translate.py (needs a GPU)
 runs/             TREC run files, one per method
 results/          evaluation outputs
 docs/             background, data formats, decisions, results, how-to-run, work log
