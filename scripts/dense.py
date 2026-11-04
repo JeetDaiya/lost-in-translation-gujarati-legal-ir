@@ -26,6 +26,17 @@ they are recomputed. The run is always rewritten (takes seconds).
 Usage (Colab, after mounting Drive):
   python scripts/dense.py --data_dir /content/drive/MyDrive/Project --model BAAI/bge-m3
   python scripts/dense.py --data_dir ... --model BAAI/bge-m3 --splits dev   # dev queries only
+
+Custom mode (any model, any query file; used for the language-gap runs). Selected by --queries.
+Nothing above changes. No chunking: a statute or query longer than the model's max_seq_length is
+cut by the model itself; this script only counts them (with the model's own tokenizer) and
+saves the counts and the IDs next to the run file as <run-name>_truncation.json.
+  python scripts/dense.py --model intfloat/multilingual-e5-base --queries data/queries_test_masked.tsv \
+      --corpus data/statute_texts.jsonl --query-prefix "query: " --passage-prefix "passage: " --fix-spacing \
+      --run-name dense_e5base_en_masked_spacefix --output runs/dense_e5base_en_masked_spacefix_test.txt \
+      --cache-dir cache
+Statute vectors are cached per model in <cache-dir>/<model name>/ and reused by later runs of the
+same model (same corpus file, prefix and max length).
 """
 import argparse
 import hashlib
@@ -191,18 +202,153 @@ def run_model(model_name, root, splits):
     torch.cuda.empty_cache()
 
 
+def read_tsv_queries(path):
+    with open(path, encoding="utf-8") as f:
+        next(f)  # header
+        return [line.rstrip("\n").split("\t", 1) for line in f]
+
+
+def token_lengths(tokenizer, texts):
+    return [len(ids) for ids in tokenizer(texts, add_special_tokens=True, verbose=False)["input_ids"]]
+
+
+def run_custom(model, model_name, args):
+    """One run of any sentence-transformers model on any query file; see the docstring.
+    `model` is already loaded (fp16, on the GPU); nothing is truncated or chunked here."""
+    t_start = time.time()
+    name = model_name.split("/")[-1]
+    tokenizer = model.tokenizer
+    max_len = model.max_seq_length
+    if not isinstance(max_len, int):
+        sys.exit(f"ERROR: {model_name} has no max_seq_length ({max_len!r})")
+    batch_size = args.batch_size or max(1, TOKENS_PER_BATCH // max_len)
+    print(f"\n=== {model_name}: max_seq_length {max_len} tokens, batch size {batch_size}")
+
+    # ---------------------------------------------------------------- statutes (cached per model)
+    with open(args.corpus, encoding="utf-8") as f:
+        docs = [json.loads(line) for line in f]
+    statute_ids = [str(d[args.id_field]) for d in docs]
+    if len(set(statute_ids)) != len(statute_ids) or not all(d[args.text_field].strip() for d in docs):
+        sys.exit("ERROR: corpus has duplicate IDs or empty texts")
+    passages = [args.passage_prefix + d[args.text_field] for d in docs]
+    statute_lengths = token_lengths(tokenizer, passages)
+    truncated_statutes = [s for s, n in zip(statute_ids, statute_lengths) if n > max_len]
+    print(f"statutes: {len(docs)}, {len(truncated_statutes)} longer than {max_len} tokens "
+          f"(longest {max(statute_lengths)})")
+
+    cache_dir = args.cache_dir / name
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    cache_key = {"model": model_name, "corpus_hash": file_hash(args.corpus), "passage_prefix": args.passage_prefix,
+                 "max_len": max_len, "id_field": args.id_field, "text_field": args.text_field}
+    key_path, npy_path = cache_dir / "statutes_nochunk.json", cache_dir / "statutes_nochunk.npy"
+    t0 = time.time()
+    if key_path.exists() and npy_path.exists() and json.loads(key_path.read_text()) == cache_key:
+        statute_emb = np.load(npy_path)
+        print(f"statutes: loaded cached vectors from {npy_path}")
+    else:
+        statute_emb = model.encode(passages, batch_size=batch_size, normalize_embeddings=True,
+                                   convert_to_numpy=True, show_progress_bar=True).astype(np.float32)
+        np.save(npy_path, statute_emb)
+        key_path.write_text(json.dumps(cache_key, indent=1))
+    t_statutes = time.time() - t0
+    print(f"statute encoding/loading: {t_statutes:.1f} s")
+
+    # ---------------------------------------------------------------- queries
+    queries = read_tsv_queries(args.queries)
+    query_ids = [q for q, _ in queries]
+    if args.fix_spacing:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from text_norm import fix_spacing  # same rule as translate.py
+        queries = [(q, fix_spacing(t)) for q, t in queries]
+    texts = [args.query_prefix + t for _, t in queries]
+    query_lengths = token_lengths(tokenizer, texts)
+    truncated_queries = [q for q, n in zip(query_ids, query_lengths) if n > max_len]
+    print(f"queries: {len(queries)}, {len(truncated_queries)} longer than {max_len} tokens "
+          f"(longest {max(query_lengths)})")
+    t0 = time.time()
+    query_emb = model.encode(texts, batch_size=batch_size, normalize_embeddings=True,
+                             convert_to_numpy=True, show_progress_bar=True).astype(np.float32)
+    t_queries = time.time() - t0
+    print(f"query encoding: {t_queries:.1f} s")
+
+    # ---------------------------------------------------------------- rank and write
+    depth = min(args.depth, len(statute_ids))
+    ranked_ids, hits = top_k_per_query(query_emb, statute_emb, statute_ids, depth)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with open(args.output, "w", encoding="utf-8") as f:
+        for query_id, query_hits in zip(query_ids, hits):
+            for rank, (j, score) in enumerate(query_hits, start=1):
+                f.write(f"{query_id} Q0 {ranked_ids[j]} {rank} {score:.6f} {args.run_name}\n")
+    print(f"{args.output}: {len(query_ids)} queries x top {depth} over {len(ranked_ids)} statutes")
+
+    try:
+        import torch
+        gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+        torch_version = torch.__version__
+    except ImportError:
+        gpu = torch_version = None
+    try:
+        import sentence_transformers
+        st_version = sentence_transformers.__version__
+    except ImportError:
+        st_version = None
+    report = {"run_name": args.run_name, "model": model_name, "max_seq_length": max_len,
+              "queries_file": str(args.queries), "fix_spacing": args.fix_spacing,
+              "query_prefix": args.query_prefix, "passage_prefix": args.passage_prefix, "depth": depth,
+              "queries": len(queries), "queries_over_limit": len(truncated_queries),
+              "longest_query_tokens": max(query_lengths), "truncated_query_ids": truncated_queries,
+              "statutes": len(docs), "statutes_over_limit": len(truncated_statutes),
+              "longest_statute_tokens": max(statute_lengths), "truncated_statute_ids": truncated_statutes,
+              "seconds_statutes": round(t_statutes, 1), "seconds_queries": round(t_queries, 1),
+              "gpu": gpu, "versions": {"sentence_transformers": st_version, "torch": torch_version}}
+    report_path = args.output.with_name(f"{args.run_name}_truncation.json")
+    report_path.write_text(json.dumps(report, indent=1))
+    print(f"{report_path}: written. total time {time.time() - t_start:.0f} s")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", nargs="+", required=True, choices=list(MODELS))
-    parser.add_argument("--data_dir", required=True, type=Path,
-                        help="project folder (contains data/processed/ and runs/)")
+    parser.add_argument("--model", nargs="+", required=True,
+                        help=f"one or more of {list(MODELS)}; custom mode takes exactly one model name")
+    parser.add_argument("--data_dir", type=Path,
+                        help="project folder (contains data/processed/ and runs/); needed unless --queries is given")
     parser.add_argument("--splits", nargs="+", default=["test"], choices=["test", "dev"],
                         help="which query sets to encode and rank (default: test)")
+    custom = parser.add_argument_group("custom mode (selected by --queries)")
+    custom.add_argument("--queries", type=Path, help="TSV with a header, then query_id<TAB>text")
+    custom.add_argument("--corpus", type=Path, help="JSONL of statutes")
+    custom.add_argument("--id-field", default="statute_id")
+    custom.add_argument("--text-field", default="text")
+    custom.add_argument("--query-prefix", default="")
+    custom.add_argument("--passage-prefix", default="")
+    custom.add_argument("--fix-spacing", action="store_true", help="apply scripts/text_norm.py to the queries")
+    custom.add_argument("--run-name", help="name in the run file")
+    custom.add_argument("--output", type=Path, help="TREC run file to write")
+    custom.add_argument("--depth", type=int, default=TOP_K)
+    custom.add_argument("--batch-size", type=int, help="default: %d // max_seq_length" % TOKENS_PER_BATCH)
+    custom.add_argument("--cache-dir", type=Path, help="folder for the per-model statute vector cache")
     args = parser.parse_args()
+
+    if args.queries is None:
+        if args.data_dir is None:
+            parser.error("--data_dir is required (or give --queries for custom mode)")
+        bad = [m for m in args.model if m not in MODELS]
+        if bad:
+            parser.error(f"unknown model {bad}; choose from {list(MODELS)}")
+    else:
+        missing = [o for o in ("corpus", "run_name", "output", "cache_dir") if getattr(args, o) is None]
+        if missing or len(args.model) != 1:
+            parser.error("custom mode needs --corpus, --run-name, --output, --cache-dir and exactly one --model")
 
     import torch
     if not torch.cuda.is_available():
         sys.exit("ERROR: no GPU found (in Colab: Runtime > Change runtime type > T4 GPU)")
     print(f"GPU: {torch.cuda.get_device_name(0)}")
-    for model_name in args.model:
-        run_model(model_name, args.data_dir.resolve(), args.splits)
+    if args.queries is None:
+        for model_name in args.model:
+            run_model(model_name, args.data_dir.resolve(), args.splits)
+    else:
+        from sentence_transformers import SentenceTransformer
+        st_model = SentenceTransformer(args.model[0], device="cuda")
+        st_model.half()  # fp16
+        run_custom(st_model, args.model[0], args)

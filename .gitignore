@@ -17,5 +17,7 @@ temp.py
 *.swp
 .DS_Store
 
-.early.coveragedata/processed/emb/**/*.npy
+.early.coverage
+
+# Embedding vectors: rebuilt on Colab, kept on Drive (the small text files in emb/ stay in git)
 data/processed/emb/**/*.npy

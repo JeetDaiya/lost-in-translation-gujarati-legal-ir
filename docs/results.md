@@ -9,6 +9,12 @@ Add one row per method. Record the query language, and use the run file name fro
 
 | Date | Method (run file) | Query lang | All nDCG@10 | All R@10 | All R@100 | All MAP | Family nDCG@10 | Family R@10 | Family R@100 | Family MAP | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-04 | Indic SBERT (`dense_indic_gu_test.txt`) | Gujarati | 0.0886 | 0.1421 | – | 0.0753 | 0.0878 | 0.1521 | – | 0.0732 | B1-indic. No chunking, 512 tokens, no prefixes |
+| 2026-11-04 | Indic SBERT (`dense_indic_en_masked_spacefix_test.txt`) | English, masked + spacing fix | 0.0927 | 0.1509 | – | 0.0768 | 0.0987 | 0.1740 | – | 0.0803 | R2-indic. Much weaker than e5-base even on English |
+| 2026-11-04 | e5-base (`dense_e5base_gu_test.txt`) | **Gujarati** | 0.1301 | 0.1830 | – | 0.1042 | 0.1873 | 0.2478 | – | 0.1478 | B1. Strategy B: Gujarati text against the English statutes. 124 queries truncated |
+| 2026-11-04 | e5-base (`dense_e5base_gu2en_200M_test.txt`) | En→Gu→En, IndicTrans2 200M | 0.1701 | 0.2344 | – | 0.1380 | 0.2149 | 0.2860 | – | 0.1701 | A2-200M |
+| 2026-11-04 | e5-base (`dense_e5base_gu2en_1B_test.txt`) | En→Gu→En, IndicTrans2 1B | 0.1735 | 0.2395 | – | 0.1394 | 0.2195 | 0.2932 | – | 0.1711 | A2 |
+| 2026-11-04 | e5-base (`dense_e5base_en_masked_spacefix_test.txt`) | English, masked + spacing fix | 0.1740 | 0.2434 | – | 0.1388 | 0.2198 | 0.2952 | – | 0.1719 | R2. `multilingual-e5-base`, `query: `/`passage: ` prefixes, **no chunking** (153 statutes cut at 512 tokens), 78 queries truncated |
 | 2026-10-30 | BM25 (`bm25_gu2en_200M_test.txt`) | En→Gu→En, IndicTrans2 200M | 0.1232 | 0.1794 | – | 0.0946 | 0.1570 | 0.2185 | – | 0.1124 | A2. Same BM25 as v2. R@100 not computed (`evaluate_gap.py` reports R@5/10/20 and MRR@10, see below) |
 | 2026-10-30 | BM25 (`bm25_gu2en_1B_test.txt`) | En→Gu→En, IndicTrans2 1B | 0.1231 | 0.1765 | – | 0.0957 | 0.1649 | 0.2242 | – | 0.1198 | A1. Back-translation of the machine-translated Gujarati queries (`queries_test_gu2en.tsv`) |
 | 2026-10-30 | BM25 (`bm25_en_masked_spacefix_test.txt`) | English, masked + spacing fix | 0.1289 | 0.1888 | – | 0.0992 | 0.1786 | 0.2478 | – | 0.1299 | R1s. `--fix-spacing` |
@@ -58,6 +64,33 @@ English), R1 = masked, R1s = masked + spacing fix, A1 / A2 = English → Gujarat
   the ~15 tests run; the main comparison is family, English vs each translator.
 
 Extra BM25 numbers (printed during checking, not saved): at least one correct statute in the top 10 (Success@10) for 31% of all queries, 46% of family queries and 21% of non-family queries. Correct statute at rank 1 (Success@1): 9% all, 15% family.
+
+## Language gap, dense (2026-11-04)
+Full tables (6 metrics on all / family / all_clean / family_clean, paired tests, truncation counts) are in
+`results/dense_runs.md`, made by `python scripts/evaluate_gap.py --report dense`. Run codes are in
+[glossary.md](glossary.md). Gap = (English − other) / English, on nDCG@10; p = paired randomisation test.
+
+| Comparison (e5-base) | family (323) | all (836) |
+|---|---|---|
+| R2 English → A2 (En→Gu→En, 1B) | 0.2198 → 0.2195, −0.2% (p≈0.95) | 0.1740 → 0.1735, −0.3% (p≈0.90) |
+| R2 English → A2-200M | 0.2149, −2.2% (p≈0.43) | 0.1701, −2.2% (p≈0.29) |
+| R2 English → **B1 (Gujarati directly)** | 0.1873, **−14.8% (p≈0.0004)** | 0.1301, **−25.2% (p<1e-5)** |
+| A2 → B1 | −14.6% (p≈0.0003) | −25.0% (p<1e-5) |
+| R2-indic → B1-indic (Indic SBERT) | 0.0987 → 0.0878, −11.1% (p≈0.04) | 0.0927 → 0.0886, −4.4% (p≈0.33, not significant) |
+
+- **Translating the query back to English loses almost nothing for dense retrieval** (≤2%, not significant), whereas the
+  same round trip cost BM25 8–12% on family. The dense model seems to tolerate translation noise better than word matching.
+- **Gujarati queries searched directly (strategy B) are the real cost:** −15% on family, −25% on all, for
+  the same model and statutes. Gujarati also still beats BM25 on English (B1 0.130 vs R1s 0.129 on all; family 0.187 vs 0.179).
+  Without leaky queries the family gap is the same (−14.6%).
+- **Dense beats BM25 in every matched pair** (R1s → R2 +35% on all, +23% on family; A1 → A2 +41% / +33%; all p<0.005).
+- **Indic SBERT is not a good choice:** about half of e5-base's nDCG@10 on English (0.099 vs 0.220 on family). Its
+  Gujarati gap is smaller only because it starts low.
+- **Read with care:** (1) Gujarati queries are machine-translated English, not real Gujarati. (2) Gujarati text takes more
+  tokens, so e5-base truncated 124 Gujarati queries against 78 English ones, and part of B1's gap may be truncation,
+  not language (not tested; chunking or bge-m3 would show it). (3) No chunking here, unlike the 2026-10-14 runs.
+  (4) 33 paired comparisons (11 on each of 3 subsets), no multiple-comparison correction. (5) e5-base R@100 is not in the report, so these rows
+  cannot be compared with the R@100 column of the larger models below.
 
 ## Dense retrieval (English queries, 2026-10-14)
 Encoded on Colab (Tesla T4, fp16) with `scripts/dense.py`: bge-m3 took 89 s and bge-large-en 43 s, including

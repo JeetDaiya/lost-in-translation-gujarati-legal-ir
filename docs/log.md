@@ -2,6 +2,34 @@
 
 Newest first. One entry per task: what changed, why, and how it was checked.
 
+## 2026-11-04
+- **Dense language-gap runs logged** (written late, from the run files and `results/dense_runs.md`; I did not
+  re-run anything, so the numbers are copied from that report). The runs were made on Colab with
+  `notebooks/dense_colab.ipynb`, which calls the new custom mode of `scripts/dense.py` (any model, any query file,
+  **no chunking**, truncation counted and saved as `runs/<run>_truncation.json`). `scripts/evaluate_gap.py` got
+  `--report dense` → `results/dense_runs.md` (the default BM25 report is unchanged). Six new runs, test split,
+  `multilingual-e5-base` and `l3cube-pune/indic-sentence-similarity-sbert` (called "Indic SBERT" below):
+  R2 / R2-indic (English), A2 / A2-200M (En→Gu→En, 1B / 200M), B1 / B1-indic (Gujarati queries directly).
+  Result (nDCG@10, e5-base, family 323): English 0.2198; A2 0.2195 (p≈0.95), A2-200M 0.2149 (p≈0.43), so the
+  round trip costs nothing for dense; **B1 0.1873 = −14.8% (p≈0.0004)**. On all 836: B1 −25.2% (p<1e-5). Without
+  leaky queries (family_clean 282): B1 −14.6%. Dense beats BM25 in every matched pair (e.g. R1s → R2 +23% on
+  family, p≈0.005). Indic SBERT is far below e5-base (family nDCG@10 0.099 on English), and its Gujarati gap is
+  −11% on family (p≈0.04) but not significant on all. Truncation (512 tokens): e5-base cuts 78 English queries but
+  124 Gujarati ones (Gujarati uses more tokens), so part of B1's gap may be truncation, not language. Not tested.
+  Caveats: Gujarati queries are machine-translated from English; no chunking, so unlike the 2026-10-14 runs
+  (bge-m3, e5-large, bge-large-en) long statutes are cut at 512 tokens (153 of 567 for e5-base); R@100 is not in the
+  report; 33 paired comparisons (11 on each of 3 subsets) with no multiple-comparison correction. Docs: added the results section, the dense
+  commands in `how_to_run.md` and two decisions. Not done: bge-m3 / e5-large on Gujarati queries, strategy C,
+  chunking for the Gujarati runs.
+- **Embedding vectors kept out of git** (`.gitignore`, see decisions.md 2026-10-30; the `.gitignore` change
+  was not logged at the time).
+
+## 2026-10-31
+- **Glossary: language-gap section added** (`glossary.md`): language gap, strategies A/B/C, the run codes
+  (R1u, R1, R1s, A1, A1-200M, R2, A2, A2-200M, B1, R2-indic, B1-indic) with what each run is, and the
+  statistics terms (paired comparison, null hypothesis, p-value, randomisation test, t-test, Holm). Reason: the
+  codes were used in reports without a key. Docs only; the dense results themselves are not yet logged here.
+
 ## 2026-10-30
 - **First language-gap numbers for BM25** (English vs English → Gujarati → English). Added
   `scripts/text_norm.py` (the `fix_spacing` rule, identical to `translate.py`; changes 198 of 836 masked
