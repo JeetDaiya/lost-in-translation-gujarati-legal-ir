@@ -2,6 +2,25 @@
 
 Newest first. One entry per task: what changed, why, and how it was checked.
 
+## 2026-11-10
+- **Statutes translated to Gujarati and checked; 2 section numbers corrected.** The translation
+  (committed 2026-11-04 as `ac5ea85`) ran on Colab with `notebooks/statuteTranslation.ipynb`:
+  `translate.py` with `indictrans2-en-indic-1B`, beams=5, `--id-field statute_id --text-field text
+  --items-per-chunk 4` → `data/processed/statute_texts_gu.jsonl`. The run hit a CUDA out-of-memory
+  error (long legal sentences, 16 per batch); the last 63 statutes were translated after a restart with
+  `--batch-size 4` (1 stuck sentence retried). Checked: 567 records, all statute IDs, no duplicates,
+  no stuck, empty or mostly-English texts; Gujarati/English word ratio median 0.85; the longest texts
+  are complete (S204 28,903 → 24,247 words, S194 10,294 → 8,539). Found: the letter of lettered
+  sections is translated (`498A.` → `498એ.`, 34 statutes), the same way as in the Gujarati queries;
+  line breaks between subsections are lost; and **2 headings have the wrong section number**:
+  S261 (IPC 306, abetment of suicide, gold for 6 test queries) `303 છે.` and S386 (Succession Act 213)
+  `212.` (Succession Act 212 is S385, so two statutes carried the same number). Added
+  `scripts/fix_statute_numbers.py`, which copies the leading number's digits from the English text
+  when they differ (the letter and the rest of the text are untouched). Checked: it changed exactly
+  S261 → `306.` and S386 → `213.` (git diff: 2 lines), a second run changes nothing, and every
+  statute's Gujarati text starts with a number. Not done: reading the Gujarati of the most-cited
+  family sections by eye.
+
 ## 2026-10-30
 - **First language-gap numbers for BM25** (English vs English → Gujarati → English). Added
   `scripts/text_norm.py` (the `fix_spacing` rule, identical to `translate.py`; changes 198 of 836 masked

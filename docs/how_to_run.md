@@ -74,6 +74,7 @@ The notebooks in `notebooks/` do the setup and call it:
 | `translate_colab.ipynb` | English → Gujarati, test (`queries_test_masked.tsv` → `queries_test_gu.tsv`) |
 | `dev_translate.ipynb` | English → Gujarati, dev |
 | `gujToEng.ipynb` | Gujarati → English with the 1B model, test and dev |
+| `statuteTranslation.ipynb` | English → Gujarati, all 567 statutes (`statute_texts.jsonl` → `statute_texts_gu.jsonl`, with `--id-field statute_id --text-field text --items-per-chunk 4 --batch-size 4`; batch size 16 ran out of GPU memory). Afterwards run `python scripts/fix_statute_numbers.py` locally (expected: S261 and S386 fixed on a fresh translation, 0 on a re-run) |
 
 They expect Google Drive folder `MyDrive/IT550/` with `scripts/translate.py`, `input/` (the
 files to translate) and `output/`, plus a Colab secret `HF_TOKEN`. Copy the results from `output/`

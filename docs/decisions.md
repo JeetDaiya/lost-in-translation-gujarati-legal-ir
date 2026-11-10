@@ -29,6 +29,8 @@ is settled, move it to "Made" with the date and the reason.
 | 2026-10-28 | Gujarati → English back-translation uses IndicTrans2 1B for test and dev. On 2026-10-29 a 200M model was also run on test, for the translator comparison | Input for the "translate the query" strategy |
 | 2026-10-30 | Keep the English baselines without the spacing fix (`--fix-spacing` in `bm25_en.py` stays off by default). Masked English queries give the same scores as unmasked, so masking needs no separate baseline | R1 vs R1s (masked, with vs without the fix): nDCG@10 0.1289 vs 0.1289 (p=0.99), and the top 10 changes for 130 of 836 queries, so no measurable effect on BM25. R1u vs R1: identical to 4 decimals (p=0.50), 14 queries differ. The Gujarati queries came from cleaned English (`translate.py`), but for BM25 this does not change the language-gap comparison. Revisit for dense retrieval (`results/language_gap_bm25.md`) |
 | 2026-10-28 | Translation errors (dropped sentence starts, literal typos, Hindi queries) are **not** fixed by hand | They are real errors of the pipeline and part of what the language gap measures |
+| 2026-11-04 | Translate all 567 statutes to Gujarati with the same model and settings as the queries (`statute_texts_gu.jsonl`), for the "translate the laws" strategy | Only 567 documents, translated once offline on free Colab |
+| 2026-11-10 | In the Gujarati statutes, correct the leading section number when the translator changed it (`scripts/fix_statute_numbers.py`; 2 statutes). Nothing else in the statute text is corrected | Unlike a user's query, the collection is translated once and would be checked before use, and the number is an identifier, not translated meaning. Left wrong, S386 and S385 both said "212", and keyword search would miss "306" for IPC 306 (gold for 6 test queries) |
 
 ## Open
 - **How to bridge Gujarati and English** (the main research question): translate the
@@ -47,8 +49,6 @@ is settled, move it to "Made" with the date and the reason.
   so the English-vs-Gujarati gap is not measured on identical text.
 - **Family dev and train subsets:** generate `family_dev_ids.txt` and `family_train_ids.txt`, and use a
   family-only dev set? Ask Nisarg which family dev/train translations he already ran (none are in the repo).
-- **Statutes translated to Gujarati:** Nisarg reports `statute_texts_gu.jsonl` (567 statutes, in full);
-  it is not in the repo. Needed for the "translate the statutes" strategy.
 - **Hand-written Gujarati set:** regenerate `handtrans_sample.tsv` from the masked queries, then write the
   hand translations (not started). Did Nisarg start a `translation_errors.md`?
 - **Long statutes** (e.g. CrPC 125, 2,045 words; Income Tax s.10, 28,902 words): split

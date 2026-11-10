@@ -97,9 +97,20 @@ files the placeholders are mostly translated: `[NAME]` → `[નામ]` (dev: 7
 test: 0 and 1, plus 1 `[EMAIL]` kept). The English back-translations have `[name]`, `[email]`,
 `[phone]` in lower case. Retrieval can ignore them either way.
 
-**Reported by Nisarg, not in the repo** (no file found on 2026-10-29): `statute_texts_gu.jsonl`
-(all 567 statutes translated in full, 238,963 words), and Gujarati/English translations of a family
-dev and family train subset (these would need `family_dev_ids.txt` and `family_train_ids.txt`, which
+## Translated statutes (`data/processed/statute_texts_gu.jsonl`)
+All 567 statutes translated English → Gujarati in full with the same model and script
+(`notebooks/statuteTranslation.ipynb`), for the "translate the laws" strategy. Same format as
+`statute_texts.jsonl`: `{"statute_id": "S153", "text": "..."}` per line. Differences from the English:
+- The letter of a lettered section is translated: `498A.` → `498એ.` (34 statutes). The Gujarati
+  queries write it the same way (`498એ`). Digits stay Western (0–9).
+- Line breaks between subsections are lost; each text is one paragraph.
+- Gujarati texts are shorter in words (median 0.85 of the English).
+- 2 headings had a wrong section number from the translator (S261 `303 છે.` for IPC 306, S386 `212.`
+  for Succession Act 213). `scripts/fix_statute_numbers.py` copies the number from the English, so
+  re-run it after any re-translation. The rest of the text is not corrected.
+
+**Reported by Nisarg, not in the repo** (no file found on 2026-10-29): Gujarati/English translations
+of a family dev and family train subset (these would need `family_dev_ids.txt` and `family_train_ids.txt`, which
 don't exist). He also called the back-translation files `queries_test_gu2en_1B.tsv` / `_200M.tsv`;
 in the repo they are `queries_test_gu2en.tsv` (1B) and `queries_test_gu2en_200m.tsv`.
 
