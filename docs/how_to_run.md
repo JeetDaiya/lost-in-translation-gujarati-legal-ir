@@ -136,3 +136,67 @@ python scripts/evaluate_gap.py     # needs the 4 runs above + runs/bm25_en_v2_te
 `evaluate_gap.py` stops if R1u does not reproduce `results/bm25_en_test.tsv`, or if a run is missing queries.
 It writes `results/language_gap_bm25.md` (6 metrics on 4 query subsets, English-vs-translated gaps, paired t-test
 and randomisation test on per-query nDCG@10; about 20 seconds). Re-running it gives the same p-values (fixed seed).
+
+### Dense retrieval, English queries (bge-m3, multilingual-e5-large, bge-large-en-v1.5)
+Encoding runs on **Google Colab** (T4 GPU). Evaluation runs locally.
+
+1. Put the project folder on Google Drive (e.g. `MyDrive/Project`, by uploading it or by cloning
+   the repo there). Only `scripts/dense.py`, `data/processed/statute_texts.jsonl` and
+   `data/processed/queries_test.tsv` are needed. Keep it on Drive so that a Colab disconnect
+   doesn't delete finished output (`/content` is wiped on disconnect).
+2. In Colab: Runtime → Change runtime type → T4 GPU. Then:
+   ```
+   from google.colab import drive; drive.mount('/content/drive')
+   !python /content/drive/MyDrive/Project/scripts/dense.py --data_dir /content/drive/MyDrive/Project --model BAAI/bge-m3
+   ```
+   `--model` takes one or more of `BAAI/bge-m3`, `intfloat/multilingual-e5-large`,
+   `BAAI/bge-large-en-v1.5`. Each model's output is saved before the next one starts. Re-running
+   reuses cached embeddings (only the run file is rewritten). sentence-transformers is
+   preinstalled on Colab. It prints the GPU name, how many statutes were chunked, how many queries
+   were truncated, and the time per model. If it fails with `CUDA out of memory`, lower
+   `TOKENS_PER_BATCH` in `dense.py`.
+3. Copy back to the local project: `runs/<name>_en_test.txt` and `data/processed/emb/<name>/`
+   (`<name>` = `bge-m3`, `multilingual-e5-large` or `bge-large-en-v1.5`). Copy **both**: downloading only
+   the `emb` folder from Drive leaves the run files behind, and it lands in `data/` rather than
+   `data/processed/` unless you put it there.
+4. Evaluate locally:
+   ```
+   python scripts/evaluate.py runs/bge-m3_en_test.txt           # 6 subsets -> results/eval_bge-m3_en_test.tsv
+   cat data/processed/emb/{multilingual-e5-large,bge-large-en-v1.5}/truncated_en_test_ids.txt | sort -u > data/processed/long_en_test_ids.txt
+   python scripts/evaluate.py runs/bm25_en_v2_test.txt runs/bge-m3_en_test.txt runs/multilingual-e5-large_en_test.txt \
+       runs/bge-large-en-v1.5_en_test.txt --long data/processed/long_en_test_ids.txt   # + long/short subsets
+   python scripts/statute_ranks.py runs/bm25_en_v2_test.txt runs/bge-m3_en_test.txt   # IPC 498A (S258) ranks
+   ```
+   `evaluate.py` reproduces `results/bm25_en_test.tsv` exactly for the BM25 runs (checked 2026-10-14).
+   `statute_ranks.py` writes `results/ranks_S258_test.tsv`; use `--statute` for another statute.
+
+### Dense language gap (multilingual-e5-base, Indic SBERT; English, En→Gu→En and Gujarati queries)
+Encoding on Colab with `notebooks/dense_colab.ipynb`, which runs `scripts/dense.py` in custom mode once per run
+(R2, A2, A2-200M, B1, B1-indic, R2-indic). On Drive (`MyDrive/IT550_dense/`) it needs `scripts/dense.py`,
+`scripts/text_norm.py`, `data/statute_texts.jsonl` and the query files `queries_test_masked.tsv`,
+`queries_test_gu2en.tsv` (or `_1B.tsv`), `queries_test_gu2en_200m.tsv`, `queries_test_gu.tsv`. Run cell 1, restart the session,
+then the rest; a run whose output already exists is skipped. Copy `runs/dense_*_test.txt` and
+`runs/dense_*_truncation.json` back into the project's `runs/` (the `cache/` folder stays on Drive). One run, by hand:
+```
+python scripts/dense.py --model intfloat/multilingual-e5-base --queries data/queries_test_gu.tsv \
+    --corpus data/statute_texts.jsonl --query-prefix "query: " --passage-prefix "passage: " \
+    --run-name dense_e5base_gu --output runs/dense_e5base_gu_test.txt --cache-dir cache
+```
+Then locally (needs the BM25 runs from the section above):
+```
+python scripts/evaluate_gap.py --report dense     # -> results/dense_runs.md
+```
+
+### Rocchio pseudo-relevance feedback on the dense models
+Needs dev query embeddings, made on Colab (statute embeddings are reused, so it takes about a minute per model).
+Upload the current `scripts/dense.py` to Drive first:
+```
+!python /content/drive/MyDrive/Project/scripts/dense.py --data_dir /content/drive/MyDrive/Project \
+    --model BAAI/bge-m3 intfloat/multilingual-e5-large BAAI/bge-large-en-v1.5 --splits dev
+```
+Copy back `data/processed/emb/<name>/` and `runs/<name>_en_dev.txt`. Then locally, per model (about 10 s):
+```
+python scripts/rocchio.py --model bge-m3        # dev grid -> results/rocchio_bge-m3_dev_grid.tsv,
+                                                # chosen setting on test -> runs/bge-m3_rocchio_en_test.txt
+python scripts/evaluate.py runs/bge-m3_rocchio_en_test.txt --long data/processed/long_en_test_ids.txt
+```
