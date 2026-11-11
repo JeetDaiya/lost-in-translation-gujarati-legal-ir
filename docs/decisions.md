@@ -47,8 +47,8 @@ is settled, move it to "Made" with the date and the reason.
 - **Apply the English spacing/dot fix (`translate.py`) to the English queries in all experiments?**
   The Gujarati queries were made from cleaned English, but the BM25 baseline uses the raw English,
   so the English-vs-Gujarati gap is not measured on identical text.
-- **Family dev and train subsets:** generate `family_dev_ids.txt` and `family_train_ids.txt`, and use a
-  family-only dev set? Ask Nisarg which family dev/train translations he already ran (none are in the repo).
+- **Family dev and train subsets:** `family_dev_ids.txt` (278) and `family_train_ids.txt` (2,384) exist
+  since 2026-11-10. Use a family-only dev set? Ask Nisarg which family dev/train translations he already ran (none are in the repo).
 - **Hand-written Gujarati set:** regenerate `handtrans_sample.tsv` from the masked queries, then write the
   hand translations (not started). Did Nisarg start a `translation_errors.md`?
 - **Long statutes** (e.g. CrPC 125, 2,045 words; Income Tax s.10, 28,902 words): split

@@ -28,7 +28,7 @@ Labels look like `Section 498A of The Indian Penal Code, 1860` and match the key
 | `statute_texts.jsonl` | `{"statute_id": "S153", "text": "..."}` per line | 567 |
 | `queries_{split}.tsv` | header + `query_id, text` (tabs/newlines in text replaced by spaces) | 6,465 / 826 / 836 |
 | `qrels_{split}.txt` | TREC qrels, `test-0001 0 S257 1` (query, 0, statute, relevant) | 14,057 / 1,897 / 1,973 lines |
-| `family_test_ids.txt` | one query ID per line: test queries with ≥1 family-law label | 323 |
+| `family_{split}_ids.txt` | one query ID per line: queries with ≥1 family-law label | 2,384 / 278 / 323 |
 | `leaky_test_ids.txt` | one query ID per line: test queries that mention one of their own gold section numbers (made by `scripts/flag_leaky.py`) | 67 (41 of them family) |
 | `handtrans_sample.tsv` | header + `query_id, topic, words, text`: 40 test queries picked at random (seed 42), stratified by family-law topic, for the team to translate into Gujarati by hand (made by `scripts/sample_handtrans.py`) | 40 |
 

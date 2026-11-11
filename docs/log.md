@@ -3,6 +3,12 @@
 Newest first. One entry per task: what changed, why, and how it was checked.
 
 ## 2026-11-10
+- **Family ID lists for train and dev.** `scripts/build_ids.py` now writes `family_{train,dev,test}_ids.txt`
+  with the same `is_family()` rule as before (it only wrote the test list). Needed to translate only the
+  family train queries for fine-tuning (`translate.py --ids`). Result: 2,384 train / 278 dev / 323 test,
+  matching the counts in CLAUDE.md. Checked: re-ran the script with ir-measures 0.4.3 installed in the
+  project `.venv` (it was missing); every other output file is byte-identical (git shows no change),
+  `family_test_ids.txt` included, and the dummy-run scores are unchanged.
 - **Statutes translated to Gujarati and checked; 2 section numbers corrected.** The translation
   (committed 2026-11-04 as `ac5ea85`) ran on Colab with `notebooks/statuteTranslation.ipynb`:
   `translate.py` with `indictrans2-en-indic-1B`, beams=5, `--id-field statute_id --text-field text
