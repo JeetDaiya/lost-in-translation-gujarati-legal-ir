@@ -26,6 +26,33 @@ Newest first. One entry per task: what changed, why, and how it was checked.
   S261 → `306.` and S386 → `213.` (git diff: 2 lines), a second run changes nothing, and every
   statute's Gujarati text starts with a number. Not done: reading the Gujarati of the most-cited
   family sections by eye.
+## 2026-11-04
+- **Dense language-gap runs logged** (written late, from the run files and `results/dense_runs.md`; I did not
+  re-run anything, so the numbers are copied from that report). The runs were made on Colab with
+  `notebooks/dense_colab.ipynb`, which calls the new custom mode of `scripts/dense.py` (any model, any query file,
+  **no chunking**, truncation counted and saved as `runs/<run>_truncation.json`). `scripts/evaluate_gap.py` got
+  `--report dense` → `results/dense_runs.md` (the default BM25 report is unchanged). Six new runs, test split,
+  `multilingual-e5-base` and `l3cube-pune/indic-sentence-similarity-sbert` (called "Indic SBERT" below):
+  R2 / R2-indic (English), A2 / A2-200M (En→Gu→En, 1B / 200M), B1 / B1-indic (Gujarati queries directly).
+  Result (nDCG@10, e5-base, family 323): English 0.2198; A2 0.2195 (p≈0.95), A2-200M 0.2149 (p≈0.43), so the
+  round trip costs nothing for dense; **B1 0.1873 = −14.8% (p≈0.0004)**. On all 836: B1 −25.2% (p<1e-5). Without
+  leaky queries (family_clean 282): B1 −14.6%. Dense beats BM25 in every matched pair (e.g. R1s → R2 +23% on
+  family, p≈0.005). Indic SBERT is far below e5-base (family nDCG@10 0.099 on English), and its Gujarati gap is
+  −11% on family (p≈0.04) but not significant on all. Truncation (512 tokens): e5-base cuts 78 English queries but
+  124 Gujarati ones (Gujarati uses more tokens), so part of B1's gap may be truncation, not language. Not tested.
+  Caveats: Gujarati queries are machine-translated from English; no chunking, so unlike the 2026-10-14 runs
+  (bge-m3, e5-large, bge-large-en) long statutes are cut at 512 tokens (153 of 567 for e5-base); R@100 is not in the
+  report; 33 paired comparisons (11 on each of 3 subsets) with no multiple-comparison correction. Docs: added the results section, the dense
+  commands in `how_to_run.md` and two decisions. Not done: bge-m3 / e5-large on Gujarati queries, strategy C,
+  chunking for the Gujarati runs.
+- **Embedding vectors kept out of git** (`.gitignore`, see decisions.md 2026-10-30; the `.gitignore` change
+  was not logged at the time).
+
+## 2026-10-31
+- **Glossary: language-gap section added** (`glossary.md`): language gap, strategies A/B/C, the run codes
+  (R1u, R1, R1s, A1, A1-200M, R2, A2, A2-200M, B1, R2-indic, B1-indic) with what each run is, and the
+  statistics terms (paired comparison, null hypothesis, p-value, randomisation test, t-test, Holm). Reason: the
+  codes were used in reports without a key. Docs only; the dense results themselves are not yet logged here.
 
 ## 2026-10-30
 - **First language-gap numbers for BM25** (English vs English → Gujarati → English). Added
@@ -123,6 +150,48 @@ Newest first. One entry per task: what changed, why, and how it was checked.
   washing, test-0297), and Hindi written in Latin letters stays Hindi (test-0472).
 
 ## 2026-10-14
+- **Rocchio PRF evaluated.** Dev embeddings came back from Colab (truncated dev queries: bge-m3 1, dev-0271 at 10,080
+  tokens; e5 73; bge-large-en 64). Checked: dev IDs match `queries_dev.tsv`, the vectors reproduce Colab's dev run
+  files to ≤1.2e-6, and the statute/test vectors still reproduce the test runs. (`info.json` has dev fields but no
+  test fields, so Colab's earlier test-step write never reached Drive.) `rocchio.py` per model → settings chosen on
+  dev, one test run each. Test, with a paired randomization test (done in a scratch snippet, not a project script):
+  only e5 changes significantly (family nDCG@10 +0.030, R@100 −0.030). bge-m3 +0.004 and bge-large-en −0.003 are
+  within chance. Numbers in results.md.
+- **Rocchio PRF code ready, waiting for dev embeddings.** `dense.py` got `--splits` (test/dev, default test). Checked
+  with the stand-in model: test outputs byte-identical to the previous version, dev files created, caches reused.
+  New `scripts/rocchio.py` (see decisions.md). Checked: the no-feedback grid row equals the evaluation of the dense
+  dev run file; a hand-computed q' (k=3, β=0.5, γ=0.25) matches the script to 1e-10 and gives the same top 100;
+  on the real test embeddings, the no-feedback setting reproduces Colab's three dense runs except for swaps between
+  statutes tied within 2e-7 (re-normalising the query moves the last bit). Test was not used for any choice.
+- **Dense retrieval evaluated (all 3 models, English test queries).** All three ran on Colab in one go. Only the
+  `emb/` folder came back at first (as a Drive zip, unpacked to `data/emb/`, now moved to `data/processed/emb/`), so
+  the run files were first rebuilt locally from the embeddings with `dense.py`'s `top_k_per_query`. Then Colab's own
+  run files arrived and **replaced them** (they are what `dense.py` wrote). Compared with the local rebuild: not
+  byte-identical, because Colab's and the local CPU round the last bit differently. Scores differ by ≤2e-6, every
+  reordering is between statutes tied to within 2e-6, and 2 e5 queries swap a statute tied at rank 100. All
+  evaluation scores (8 subsets × 4 metrics) and 498A counts are identical. Colab output (T4): bge-m3 89 s (S204 = 5
+  chunks, S194 = 2; longest query 1,588 tokens), bge-large-en 43 s (longest query 1,485 tokens). The e5 output wasn't kept. The `info.json` files came back without the
+  query-step fields (query hash, truncated count, GPU, versions), probably because Drive hadn't synced the rewrite
+  yet. The vectors themselves were checked: the statute hash matches the current `statute_texts.jsonl`, row order
+  matches the statutes and queries, all vectors have length 1, no NaNs. Counts: bge-m3 chunked 2 statutes (S194, S204,
+  572 chunks), e5 153 (1,111 chunks), bge-large-en 144 (1,050). Truncated queries: 0 / 79 / 62. Made
+  `long_en_test_ids.txt` (union, 81). Results in results.md: all dense models beat BM25 (nDCG@10 0.170–0.193 vs
+  0.129; R@100 0.58–0.62 vs 0.43). bge-large-en is best on nDCG@10 and bge-m3 on R@100. 498A in the top 10: 11–20 of 95
+  (BM25 0). Checked: every number in the new results.md tables against `results/eval_*.tsv` (32 subset cells + 3 rows).
+- **Dense retrieval scripts written, not yet run on a GPU.** `scripts/dense.py` (Colab: encode and write
+  the run, cache embeddings in `data/processed/emb/<model>/`), `scripts/evaluate.py` (local: the 6 subsets,
+  plus `long`/`short` with `--long`) and `scripts/statute_ranks.py` (rank of one statute, default IPC 498A = S258,
+  across runs). Decided with the team: chunk only statutes longer than the model's limit (for bge-m3 that's
+  S194 and S204, Income Tax s.2/s.10, longer than 8,192 tokens, so "no statute exceeds the limit" is false),
+  and truncate queries over 512 tokens for the 512-token models, reporting them as a `long` subset (see
+  decisions.md). Checked: `evaluate.py` on both BM25 runs reproduces all 12 rows of `results/bm25_en_test.tsv`
+  exactly. `statute_ranks.py` gives BM25 498A top-100 counts of 16 (v1) and 21 (v2), as before. `dense.py`
+  was run end to end with a stand-in model (whitespace tokenizer, bag-of-words vectors) on a copy of the data:
+  chunks cover each long text with exactly 128 tokens of overlap and none exceeds the budget; best-chunk scores
+  and ranks match a brute-force loop on 120 queries for 2 models; prefixes reach the encoder; a second run
+  loads the cache; and `evaluate.py` reads the run files. Real token counts (chunked statutes, truncated
+  queries) will come from the Colab run. While testing, `evaluate.py` overwrote `results/bm25_en_test.tsv`
+  (same file name). It was restored from git, and the outputs are now named `results/eval_<run>.tsv`.
 - **Git repository set up** for sharing on GitHub. Added `.gitignore` (excludes `__pycache__`, venvs,
   the rebuildable Lucene index `data/processed/bm25_en_index/`, and the scratch `temp.py`),
   `requirements.txt` (ir-measures 0.4.3, pyserini 2.4.0, the versions used so far), and a root

@@ -1,0 +1,20 @@
+{
+ "model": "intfloat/multilingual-e5-large",
+ "statute_hash": "6981bfa88feddc83",
+ "max_len": 512,
+ "overlap": 128,
+ "chunk_budget": 508,
+ "statutes": 567,
+ "chunked_statutes": 153,
+ "chunks": 1111,
+ "query_en_dev_hash": "53a5ee9d438e8434",
+ "queries_en_dev": 826,
+ "truncated_en_dev": 73,
+ "query_prefix": "query: ",
+ "passage_prefix": "passage: ",
+ "gpu": "Tesla T4",
+ "versions": {
+  "sentence_transformers": "5.7.0",
+  "torch": "2.11.0+cu130"
+ }
+}

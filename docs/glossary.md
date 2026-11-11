@@ -69,4 +69,85 @@ they can match "divorce" with "dissolution of marriage".
 meaning in different languages (e.g. Gujarati and English) get similar vectors.
 That makes it possible to search English statutes with Gujarati queries directly.
 
+**Token**: the unit a neural model reads, often a word or a piece of a word ("maintenance"
+may be one token, "Hindu" one, a Gujarati word several). Models have a maximum input length in
+tokens (512 for most, 8,192 for bge-m3); anything beyond it is cut off (truncated).
+
+**Cosine similarity**: how closely two embeddings point in the same direction, from -1 to 1.
+Dense retrieval ranks documents by the cosine similarity between query and document embeddings.
+
+**Chunking (and "best chunk" / MaxP scoring)**: a document longer than the model's limit is split
+into overlapping pieces (chunks), each embedded separately. The document's score is the score of
+its best-matching chunk, so a match anywhere in a long statute counts.
+
+**Query/passage prefix (instruction)**: some embedding models were trained with a fixed text in
+front of queries and/or documents (e5: `query: ` / `passage: `; bge-large-en: an instruction
+before queries). Leaving it out makes them work worse.
+
+**Relevance feedback / Rocchio**: improve a query using documents known to be relevant (and not
+relevant). Rocchio's formula moves the query vector towards the average relevant document and away
+from the average non-relevant one: `q' = α·q + β·mean(relevant) − γ·mean(non-relevant)`.
+
+**Pseudo-relevance feedback (PRF)**: the same, but without anyone judging. It simply *assumes* the
+top k results of a first search are relevant (and, here, that results below rank 100 are not).
+
+**Query drift**: the risk of PRF. If the assumed-relevant results are actually wrong, the new query
+moves towards the wrong topic and gets worse.
+
 **Cross-lingual retrieval**: the query and the documents are in different languages.
+
+## Language-gap experiments
+
+**Language gap**: how much worse a method scores when the queries are Gujarati than when they are the original
+English. The English score is the *ceiling*; the gap is the (relative) drop below it. Our Gujarati queries are the
+English test queries machine-translated into Gujarati, so the gap also contains translation errors.
+
+**Strategy A / B / C**: A = translate the Gujarati query back to English (IndicTrans2 1B or 200M), then search the
+English statutes. B = search the English statutes directly with the Gujarati text, using a multilingual model.
+C = translate the statutes into Gujarati and search in Gujarati (not tested yet).
+
+**Run codes** (used in `results/language_gap_bm25.md`, `results/dense_runs.md` and `docs/results.md`). The letter
+is what the query looks like: **R** = English original (the reference), **A** / **B** = strategy A / B. The number is
+the search method: **1** = BM25, **2** = dense. Exception: B1 is a dense run (the 1 only means "first B run").
+
+| Code | Query given to the search | Search method | Why it exists |
+|---|---|---|---|
+| R1u | English, unmasked | BM25 | The English ceiling for BM25 (`bm25_en_v2_test.txt`) |
+| R1 | English, personal details masked | BM25 | Does masking change anything? (no) |
+| R1s | English, masked + spacing fix | BM25 | BM25 ceiling used in the comparisons |
+| A1 | English → Gujarati → English (1B translator) | BM25 | Strategy A, keyword search |
+| A1-200M | same, 200M translator | BM25 | Does the translator matter? (called A2 in the BM25 report and older docs) |
+| R2 | English, masked + spacing fix | e5-base | The dense ceiling |
+| A2 | English → Gujarati → English (1B) | e5-base | Strategy A, dense |
+| A2-200M | same, 200M translator | e5-base | Does the translator matter? |
+| B1 | Gujarati query as it is | e5-base | Strategy B |
+| R2-indic | English, masked + spacing fix | Indic SBERT | Is the Indic model weak at this *task*? |
+| B1-indic | Gujarati query as it is | Indic SBERT | Is the Indic model weak at *Gujarati*? |
+
+**e5-base / Indic SBERT**: the two dense models used (`intfloat/multilingual-e5-base`, a general multilingual
+model, and `l3cube-pune/indic-sentence-similarity-sbert`, a sentence-similarity model for Indian languages).
+
+**Paired comparison**: both systems answer the same queries, so for each query we take the difference between
+their scores. This removes the fact that some queries are hard for everybody.
+
+**Null hypothesis**: the "nothing is going on" assumption that the two systems are really equal, so any
+difference we see is luck in which queries we happened to test.
+
+**p-value**: the answer to "if the two systems were really equal, how often would luck alone give a difference at
+least as big as the one we saw?" p = 0.017 means about 1.7% of the time. Small p (usually below 0.05) means the
+difference is unlikely to be luck. It is **not** the probability that our result is wrong, and it says nothing
+about how *big* or *important* the difference is (see the percentage gap for that). Many tests mean some small
+p-values appear by chance, so a single p near 0.04 is weak evidence.
+
+**Randomisation (sign-flip) test**: our main test. If the systems were equal, each query's difference could just as
+well have had the opposite sign. So we randomly flip the signs of all the per-query differences, recompute the
+average difference, and repeat 100,000 times. The p-value is the share of those shuffles whose average is as large as
+the real one. It makes no assumption about the shape of the scores. The smallest p it can give is about 1e-05,
+shown as `<1e-05`.
+
+**Paired t-test**: the formula-based alternative. It divides the average difference by how much the differences
+vary. It assumes bell-shaped differences, which per-query nDCG is not (many zeros), so we trust the randomisation
+test more. The two almost always agree here.
+
+**Holm correction**: a way to make p-values stricter when many comparisons are run. Not applied yet; the reports
+show raw p-values.

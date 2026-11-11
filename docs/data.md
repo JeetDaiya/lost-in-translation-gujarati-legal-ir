@@ -28,7 +28,8 @@ Labels look like `Section 498A of The Indian Penal Code, 1860` and match the key
 | `statute_texts.jsonl` | `{"statute_id": "S153", "text": "..."}` per line | 567 |
 | `queries_{split}.tsv` | header + `query_id, text` (tabs/newlines in text replaced by spaces) | 6,465 / 826 / 836 |
 | `qrels_{split}.txt` | TREC qrels, `test-0001 0 S257 1` (query, 0, statute, relevant) | 14,057 / 1,897 / 1,973 lines |
-| `family_{split}_ids.txt` | one query ID per line: queries with ≥1 family-law label | 2,384 / 278 / 323 |
+| `family_test_ids.txt` | one query ID per line: test queries with ≥1 family-law label | 323 |
+| `long_en_test_ids.txt` | one query ID per line: English test queries longer than 512 tokens for e5-large and/or bge-large-en (union of their `emb/<model>/truncated_en_test_ids.txt`, 79 and 62, 60 shared). Made with `sort -u` (see how_to_run.md) | 81 |
 | `leaky_test_ids.txt` | one query ID per line: test queries that mention one of their own gold section numbers (made by `scripts/flag_leaky.py`) | 67 (41 of them family) |
 | `handtrans_sample.tsv` | header + `query_id, topic, words, text`: 40 test queries picked at random (seed 42), stratified by family-law topic, for the team to translate into Gujarati by hand (made by `scripts/sample_handtrans.py`) | 40 |
 
@@ -115,6 +116,16 @@ don't exist). He also called the back-translation files `queries_test_gu2en_1B.t
 in the repo they are `queries_test_gu2en.tsv` (1B) and `queries_test_gu2en_200m.tsv`.
 
 `bm25_en_index/` is the Lucene index built by `scripts/bm25_en.py` (567 statutes, regenerated on each run).
+
+`emb/<model>/` holds dense embeddings made by `scripts/dense.py` on Colab (`<model>` = `bge-m3`,
+`multilingual-e5-large`, `bge-large-en-v1.5`), reused by later runs (e.g. Gujarati queries):
+| File | Content |
+|---|---|
+| `statutes.npy` | one normalised float32 vector per statute chunk (a statute has 1 chunk unless it's longer than the model's limit) |
+| `statute_chunks.tsv` | header + `row, statute_id, start_char, end_char`: which statute and which part of its text each row of `statutes.npy` is |
+| `queries_en_{test,dev}.npy`, `queries_en_{test,dev}_ids.txt` | one vector per English query of that split, and its query ID (same order). Dev comes from `dense.py --splits dev` |
+| `truncated_en_{test,dev}_ids.txt` | queries longer than the model's limit, which were cut (test: none for bge-m3; dev: dev-0271, 7,308 words, is longer than even bge-m3's limit) |
+| `info.json` | model, max length, chunk settings and counts, prefixes, input-file hashes (used to decide whether the cache is still valid), GPU and library versions |
 
 Run files (`runs/`) use TREC run format: `test-0001 Q0 S153 1 12.84 bm25_en`
 (query, Q0, statute, rank, score, run name).

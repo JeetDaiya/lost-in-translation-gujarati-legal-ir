@@ -1,0 +1,9 @@
+run	subset	queries	nDCG@10	R@10	R@100	MAP
+bge-m3_en	all	836	0.1802	0.2663	0.6224	0.1500
+bge-m3_en	all_clean	769	0.1781	0.2686	0.6254	0.1487
+bge-m3_en	all_leaky	67	0.2051	0.2399	0.5883	0.1648
+bge-m3_en	family	323	0.2012	0.3159	0.7778	0.1586
+bge-m3_en	family_clean	282	0.2048	0.3280	0.8032	0.1612
+bge-m3_en	family_leaky	41	0.1765	0.2326	0.6033	0.1410
+bge-m3_en	long	81	0.1373	0.1776	0.5172	0.1113
+bge-m3_en	short	755	0.1849	0.2758	0.6337	0.1541

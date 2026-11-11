@@ -1,0 +1,9 @@
+run	subset	queries	nDCG@10	R@10	R@100	MAP
+bge-large-en-v1.5_en	all	836	0.1932	0.2859	0.5916	0.1549
+bge-large-en-v1.5_en	all_clean	769	0.1926	0.2878	0.5974	0.1557
+bge-large-en-v1.5_en	all_leaky	67	0.1991	0.2641	0.5253	0.1450
+bge-large-en-v1.5_en	family	323	0.2366	0.3669	0.7497	0.1781
+bge-large-en-v1.5_en	family_clean	282	0.2458	0.3811	0.7872	0.1879
+bge-large-en-v1.5_en	family_leaky	41	0.1728	0.2692	0.4914	0.1111
+bge-large-en-v1.5_en	long	81	0.1821	0.2254	0.4994	0.1409
+bge-large-en-v1.5_en	short	755	0.1943	0.2924	0.6015	0.1564

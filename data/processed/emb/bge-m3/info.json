@@ -1,0 +1,20 @@
+{
+ "model": "BAAI/bge-m3",
+ "statute_hash": "6981bfa88feddc83",
+ "max_len": 8192,
+ "overlap": 128,
+ "chunk_budget": 8190,
+ "statutes": 567,
+ "chunked_statutes": 2,
+ "chunks": 572,
+ "query_en_dev_hash": "53a5ee9d438e8434",
+ "queries_en_dev": 826,
+ "truncated_en_dev": 1,
+ "query_prefix": "",
+ "passage_prefix": "",
+ "gpu": "Tesla T4",
+ "versions": {
+  "sentence_transformers": "5.7.0",
+  "torch": "2.11.0+cu130"
+ }
+}

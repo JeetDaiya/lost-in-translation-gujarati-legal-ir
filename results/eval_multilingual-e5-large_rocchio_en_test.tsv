@@ -1,0 +1,9 @@
+run	subset	queries	nDCG@10	R@10	R@100	MAP
+multilingual-e5-large_rocchio_en	all	836	0.1765	0.2674	0.5470	0.1378
+multilingual-e5-large_rocchio_en	all_clean	769	0.1755	0.2710	0.5527	0.1372
+multilingual-e5-large_rocchio_en	all_leaky	67	0.1874	0.2267	0.4804	0.1454
+multilingual-e5-large_rocchio_en	family	323	0.2419	0.3727	0.7057	0.1793
+multilingual-e5-large_rocchio_en	family_clean	282	0.2542	0.3961	0.7441	0.1897
+multilingual-e5-large_rocchio_en	family_leaky	41	0.1568	0.2118	0.4410	0.1080
+multilingual-e5-large_rocchio_en	long	81	0.1430	0.1907	0.4263	0.1098
+multilingual-e5-large_rocchio_en	short	755	0.1801	0.2756	0.5599	0.1408
