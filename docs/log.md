@@ -2,6 +2,30 @@
 
 Newest first. One entry per task: what changed, why, and how it was checked.
 
+## 2026-11-10
+- **Family ID lists for train and dev.** `scripts/build_ids.py` now writes `family_{train,dev,test}_ids.txt`
+  with the same `is_family()` rule as before (it only wrote the test list). Needed to translate only the
+  family train queries for fine-tuning (`translate.py --ids`). Result: 2,384 train / 278 dev / 323 test,
+  matching the counts in CLAUDE.md. Checked: re-ran the script with ir-measures 0.4.3 installed in the
+  project `.venv` (it was missing); every other output file is byte-identical (git shows no change),
+  `family_test_ids.txt` included, and the dummy-run scores are unchanged.
+- **Statutes translated to Gujarati and checked; 2 section numbers corrected.** The translation
+  (committed 2026-11-04 as `ac5ea85`) ran on Colab with `notebooks/statuteTranslation.ipynb`:
+  `translate.py` with `indictrans2-en-indic-1B`, beams=5, `--id-field statute_id --text-field text
+  --items-per-chunk 4` → `data/processed/statute_texts_gu.jsonl`. The run hit a CUDA out-of-memory
+  error (long legal sentences, 16 per batch); the last 63 statutes were translated after a restart with
+  `--batch-size 4` (1 stuck sentence retried). Checked: 567 records, all statute IDs, no duplicates,
+  no stuck, empty or mostly-English texts; Gujarati/English word ratio median 0.85; the longest texts
+  are complete (S204 28,903 → 24,247 words, S194 10,294 → 8,539). Found: the letter of lettered
+  sections is translated (`498A.` → `498એ.`, 34 statutes), the same way as in the Gujarati queries;
+  line breaks between subsections are lost; and **2 headings have the wrong section number**:
+  S261 (IPC 306, abetment of suicide, gold for 6 test queries) `303 છે.` and S386 (Succession Act 213)
+  `212.` (Succession Act 212 is S385, so two statutes carried the same number). Added
+  `scripts/fix_statute_numbers.py`, which copies the leading number's digits from the English text
+  when they differ (the letter and the rest of the text are untouched). Checked: it changed exactly
+  S261 → `306.` and S386 → `213.` (git diff: 2 lines), a second run changes nothing, and every
+  statute's Gujarati text starts with a number. Not done: reading the Gujarati of the most-cited
+  family sections by eye.
 ## 2026-11-04
 - **Dense language-gap runs logged** (written late, from the run files and `results/dense_runs.md`; I did not
   re-run anything, so the numbers are copied from that report). The runs were made on Colab with

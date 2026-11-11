@@ -29,6 +29,8 @@ is settled, move it to "Made" with the date and the reason.
 | 2026-10-28 | Gujarati → English back-translation uses IndicTrans2 1B for test and dev. On 2026-10-29 a 200M model was also run on test, for the translator comparison | Input for the "translate the query" strategy |
 | 2026-10-30 | Keep the English baselines without the spacing fix (`--fix-spacing` in `bm25_en.py` stays off by default). Masked English queries give the same scores as unmasked, so masking needs no separate baseline | R1 vs R1s (masked, with vs without the fix): nDCG@10 0.1289 vs 0.1289 (p=0.99), and the top 10 changes for 130 of 836 queries, so no measurable effect on BM25. R1u vs R1: identical to 4 decimals (p=0.50), 14 queries differ. The Gujarati queries came from cleaned English (`translate.py`), but for BM25 this does not change the language-gap comparison. Revisit for dense retrieval (`results/language_gap_bm25.md`) |
 | 2026-10-28 | Translation errors (dropped sentence starts, literal typos, Hindi queries) are **not** fixed by hand | They are real errors of the pipeline and part of what the language gap measures |
+| 2026-11-04 | Translate all 567 statutes to Gujarati with the same model and settings as the queries (`statute_texts_gu.jsonl`), for the "translate the laws" strategy | Only 567 documents, translated once offline on free Colab |
+| 2026-11-10 | In the Gujarati statutes, correct the leading section number when the translator changed it (`scripts/fix_statute_numbers.py`; 2 statutes). Nothing else in the statute text is corrected | Unlike a user's query, the collection is translated once and would be checked before use, and the number is an identifier, not translated meaning. Left wrong, S386 and S385 both said "212", and keyword search would miss "306" for IPC 306 (gold for 6 test queries) |
 | 2026-10-14 | Dense retrieval (`scripts/dense.py`): bge-m3, multilingual-e5-large, bge-large-en-v1.5, each with the prefixes from its model card, fp16, normalised embeddings, cosine similarity, top 100 | Two multilingual models (usable with Gujarati queries later) and one English-only model as an English upper reference |
 | 2026-10-14 | Statutes longer than the model's limit are split into chunks (128-token overlap), scored by their best chunk. This applies to every model, so for bge-m3 (8,192 tokens) only Income Tax s.2 and s.10 (S194, S204) are chunked | Nothing is thrown away. Applying the same rule to every model keeps them comparable. A plain "no chunking for bge-m3" was not possible: those 2 statutes are longer than 8,192 tokens |
 | 2026-10-14 | **Exception to "never cut queries short":** for the 512-token models (e5, bge-large-en), queries longer than 512 tokens are truncated. `dense.py` lists them in `emb/<model>/truncated_en_test_ids.txt`, and they are scored as a separate `long` subset (`evaluate.py --long`) | Truncation is standard for these models and keeps the method simple. Reporting the long subset shows what it costs, and bge-m3 sees the full queries as a comparison |
@@ -54,10 +56,8 @@ is settled, move it to "Made" with the date and the reason.
 - **Apply the English spacing/dot fix (`translate.py`) to the English queries in all experiments?**
   The Gujarati queries were made from cleaned English, but the BM25 baseline uses the raw English,
   so the English-vs-Gujarati gap is not measured on identical text.
-- **Family dev and train subsets:** generate `family_dev_ids.txt` and `family_train_ids.txt`, and use a
-  family-only dev set? Ask Nisarg which family dev/train translations he already ran (none are in the repo).
-- **Statutes translated to Gujarati:** Nisarg reports `statute_texts_gu.jsonl` (567 statutes, in full);
-  it is not in the repo. Needed for the "translate the statutes" strategy.
+- **Family dev and train subsets:** `family_dev_ids.txt` (278) and `family_train_ids.txt` (2,384) exist
+  since 2026-11-10. Use a family-only dev set? Ask Nisarg which family dev/train translations he already ran (none are in the repo).
 - **Hand-written Gujarati set:** regenerate `handtrans_sample.tsv` from the masked queries, then write the
   hand translations (not started). Did Nisarg start a `translation_errors.md`?
 - **Secondary numbers**: also report the strict family subset (219) and/or a family-only pool?

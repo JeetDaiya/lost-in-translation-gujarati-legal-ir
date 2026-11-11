@@ -3,7 +3,7 @@
 Writes to data/processed/:
   statutes.tsv, statute_texts.jsonl         statute IDs (S + line number in section_title.txt)
   queries_{split}.tsv, qrels_{split}.txt    query IDs (test-0001, ...) and relevance judgments
-  family_test_ids.txt                       test queries with >=1 family-law label
+  family_{split}_ids.txt                    queries with >=1 family-law label (train, dev, test)
 and a sanity-check run runs/overlap_dummy_test.txt, evaluated with ir_measures.
 
 Usage: python scripts/build_ids.py
@@ -122,11 +122,15 @@ for split in SPLITS:
     n_qrels = sum(len(ids) for _, _, ids, _ in rows)
     print(f"{split:5s}: {len(rows)} queries, {n_qrels} qrels lines ({n_dup} queries had duplicate labels removed)")
 
-family_ids = [query_id for query_id, _, _, labels in queries["test"] if any(is_family(label) for label in labels)]
-(PROCESSED / "family_test_ids.txt").write_text("".join(q + "\n" for q in family_ids), encoding="utf-8")
+family = {}
+for split in SPLITS:
+    family[split] = [query_id for query_id, _, _, labels in queries[split] if any(is_family(label) for label in labels)]
+    (PROCESSED / f"family_{split}_ids.txt").write_text("".join(q + "\n" for q in family[split]), encoding="utf-8")
+family_ids = family["test"]
 
 print(f"statutes.tsv: {len(statutes)} statutes; statute_texts.jsonl: {len(statutes)} texts")
-print(f"family_test_ids.txt: {len(family_ids)} test queries (expected 323)")
+print(f"family_{{train,dev,test}}_ids.txt: {len(family['train'])} / {len(family['dev'])} / {len(family_ids)} "
+      f"queries (expected 2384 / 278 / 323)")
 n_titles = sum(clean_titles[sid] != titles[sid] for sid in titles)
 n_texts = sum(clean_texts[name] != texts[name] for name in texts)
 print(f"cleaned \\x80-\\x9f characters in: {n_titles} titles, {n_texts} statute texts, {n_clean_queries} queries")
