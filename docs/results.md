@@ -9,6 +9,24 @@ Add one row per method. Record the query language, and use the run file name fro
 
 | Date | Method (run file) | Query lang | All nDCG@10 | All R@10 | All R@100 | All MAP | Family nDCG@10 | Family R@10 | Family R@100 | Family MAP | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-13 | Fusion bge-m3 E + gte B (`fuse_gu_Em3_Bgte_test.txt`) | Gujarati | 0.1899 | 0.3008 | – | 0.1479 | 0.2207 | 0.3824 | – | 0.1611 | F-m3gte. RRF k=60, two models. One cell of the 16-combination grid (see below) |
+| 2026-11-13 | Fusion bge-m3 E + gte E (`fuse_gu_Em3_Egte_test.txt`) | Gujarati | 0.1821 | 0.2857 | – | 0.1432 | 0.2163 | 0.3765 | – | 0.1578 | F-Em3gte. Control: two models, both strategy E |
+| 2026-11-13 | Fusion bge-m3 B + gte B (`fuse_gu_Bm3_Bgte_test.txt`) | Gujarati | 0.1845 | 0.2850 | – | 0.1479 | 0.1937 | 0.3413 | – | 0.1457 | F-Bm3gte. Control: two models, both strategy B |
+| 2026-11-13 | Fusion gte B + E (`fuse_gte_gu_B_E_test.txt`) | Gujarati | 0.1709 | 0.2709 | – | 0.1364 | 0.1857 | 0.3302 | – | 0.1394 | F-gte. Not better than B1-gte alone |
+| 2026-11-13 | Fusion bge-m3 B + E (`fuse_bgem3_gu_B_E_test.txt`) | Gujarati | 0.1704 | 0.2698 | – | 0.1361 | 0.1975 | 0.3395 | – | 0.1498 | F-m3. Not better than E-m3 alone (family p≈0.21) |
+| 2026-11-13 | Fusion e5-large B + E (`fuse_e5large_gu_B_E_test.txt`) | Gujarati | 0.1567 | 0.2320 | – | 0.1308 | 0.2094 | 0.3323 | – | 0.1650 | F-e5L. About the same as B1-e5L alone, far above E-e5L |
+| 2026-11-13 | Fusion e5-base B + E (`fuse_e5base_gu_B_E_test.txt`) | Gujarati | 0.1367 | 0.1926 | – | 0.1113 | 0.1933 | 0.2542 | – | 0.1561 | F. About the same as B1 alone, far above E |
+| 2026-11-13 | gte-multilingual-base (`dense_gte_gu_gustat_test.txt`) | Gujarati, **Gujarati statutes** | 0.1596 | 0.2554 | – | 0.1262 | 0.1808 | 0.3275 | – | 0.1325 | E-gte. 8,192 tokens, no prefixes, 2 statutes cut |
+| 2026-11-13 | gte-multilingual-base (`dense_gte_gu_test.txt`) | **Gujarati** | 0.1746 | 0.2676 | – | 0.1406 | 0.1915 | 0.3207 | – | 0.1463 | B1-gte. English statutes. Best on all queries of the four models. No English run for gte |
+| 2026-11-13 | bge-m3 (`dense_bgem3_gu_gustat_test.txt`) | Gujarati, **Gujarati statutes** | 0.1692 | 0.2622 | – | 0.1348 | 0.2080 | 0.3506 | – | 0.1549 | E-m3. Better than B1-m3 on family (p≈0.01), not significantly different from English |
+| 2026-11-13 | e5-large (`dense_e5large_gu_gustat_test.txt`) | Gujarati, **Gujarati statutes** | 0.1353 | 0.2005 | – | 0.1124 | 0.1666 | 0.2714 | – | 0.1298 | E-e5L. Worse than B1-e5L on family (p≈0.003). 182 statutes cut at 512 tokens |
+| 2026-11-13 | e5-base (`dense_e5base_gu_gustat_test.txt`) | Gujarati, **Gujarati statutes** | 0.1164 | 0.1658 | – | 0.0973 | 0.1504 | 0.2083 | – | 0.1243 | E. Worse than B1 on family (p≈0.003). 182 statutes cut at 512 tokens |
+| 2026-11-13 | e5-large (`dense_e5large_gu_test.txt`) | **Gujarati** | 0.1475 | 0.2314 | – | 0.1174 | 0.2063 | 0.3378 | – | 0.1561 | B1-e5L. 512 tokens, 124 queries truncated. Run date not recorded (documented 2026-11-13) |
+| 2026-11-13 | e5-large (`dense_e5large_gu2en_1B_test.txt`) | En→Gu→En, IndicTrans2 1B | 0.1804 | 0.2726 | – | 0.1443 | 0.2294 | 0.3629 | – | 0.1745 | A2-e5L. Better than English (see below) |
+| 2026-11-13 | e5-large (`dense_e5large_en_masked_spacefix_test.txt`) | English, masked + spacing fix | 0.1707 | 0.2603 | – | 0.1370 | 0.2147 | 0.3487 | – | 0.1639 | R2-e5L. No chunking, 512 tokens, 78 queries and 153 statutes cut |
+| 2026-11-13 | bge-m3 (`dense_bgem3_gu_test.txt`) | **Gujarati** | 0.1610 | 0.2479 | – | 0.1317 | 0.1760 | 0.2854 | – | 0.1392 | B1-m3. 8,192 tokens: **0 queries cut**, 2 statutes cut (S194, S204) |
+| 2026-11-13 | bge-m3 (`dense_bgem3_gu2en_1B_test.txt`) | En→Gu→En, IndicTrans2 1B | 0.1841 | 0.2776 | – | 0.1499 | 0.1998 | 0.3215 | – | 0.1538 | A2-m3 |
+| 2026-11-13 | bge-m3 (`dense_bgem3_en_masked_spacefix_test.txt`) | English, masked + spacing fix | 0.1799 | 0.2666 | – | 0.1495 | 0.2001 | 0.3155 | – | 0.1577 | R2-m3. No chunking (unlike the 2026-10-14 bge-m3 run, which used unmasked queries) |
 | 2026-11-04 | Indic SBERT (`dense_indic_gu_test.txt`) | Gujarati | 0.0886 | 0.1421 | – | 0.0753 | 0.0878 | 0.1521 | – | 0.0732 | B1-indic. No chunking, 512 tokens, no prefixes |
 | 2026-11-04 | Indic SBERT (`dense_indic_en_masked_spacefix_test.txt`) | English, masked + spacing fix | 0.0927 | 0.1509 | – | 0.0768 | 0.0987 | 0.1740 | – | 0.0803 | R2-indic. Much weaker than e5-base even on English |
 | 2026-11-04 | e5-base (`dense_e5base_gu_test.txt`) | **Gujarati** | 0.1301 | 0.1830 | – | 0.1042 | 0.1873 | 0.2478 | – | 0.1478 | B1. Strategy B: Gujarati text against the English statutes. 124 queries truncated |
@@ -91,6 +109,114 @@ Full tables (6 metrics on all / family / all_clean / family_clean, paired tests,
   not language (not tested; chunking or bge-m3 would show it). (3) No chunking here, unlike the 2026-10-14 runs.
   (4) 33 paired comparisons (11 on each of 3 subsets), no multiple-comparison correction. (5) e5-base R@100 is not in the report, so these rows
   cannot be compared with the R@100 column of the larger models below.
+
+## Language gap, bge-m3 and e5-large (2026-11-13)
+The same three query types as the e5-base section above, for two more models (runs from PR #7, documented later).
+Full tables (6 metrics on all / family / all_clean / family_clean, 14 paired comparisons, truncation counts):
+`results/dense_main_models.md`, made by `python scripts/evaluate_gap.py --report main`. Change = (other − English) / English
+on nDCG@10; p = paired randomisation test.
+
+| Model | Query | family (323) | all (836) |
+|---|---|---|---|
+| bge-m3 | English → A2-m3 (En→Gu→En, 1B) | 0.2001 → 0.1998, −0.2% (p≈0.96) | 0.1799 → 0.1841, +2.4% (p≈0.24) |
+| bge-m3 | English → **B1-m3 (Gujarati directly)** | 0.1760, **−12.1% (p≈0.014)** | 0.1610, **−10.5% (p≈0.002)** |
+| e5-large | English → A2-e5L | 0.2147 → 0.2294, **+6.9% (p≈0.03)** | 0.1707 → 0.1804, **+5.7% (p≈0.01)** |
+| e5-large | English → **B1-e5L (Gujarati directly)** | 0.2063, −3.9% (p≈0.41) | 0.1475, **−13.6% (p<0.0001)** |
+
+- **Back-translating the query still costs nothing** (bge-m3), or even helps (e5-large). The e5-large gain is odd:
+  one idea is that the round trip rewrites messy queries into cleaner English, but this is untested, and with 42
+  uncorrected tests a p near 0.03 could be luck.
+- **Truncation does not explain the Gujarati gap on its own.** bge-m3 reads every Gujarati query in full
+  (0 of 836 over 8,192 tokens, longest 1,931) and still loses 10–12%. For e5-large (124 queries cut) the family gap is
+  small and not significant, but the gap on all queries is as large as e5-base's. So there is no consistent link
+  between truncation and the gap across the three models.
+- **On Gujarati, e5-base is the weakest** (all: bge-m3 +24% over it, p<0.001; e5-large +13%, p≈0.02). On family, neither
+  beats e5-base significantly (p≈0.44 and 0.17). bge-m3 and e5-large do not clearly beat each other: e5-large is ahead on
+  family (+17%, p≈0.02), bge-m3 on all (+8%, p≈0.055). **On English the three models are not significantly different**
+  (all p>0.16), so which to carry forward should be decided on the Gujarati numbers and the fine-tuning budget.
+- **Dense beats BM25 on English again:** on all queries R1s → bge-m3 +40% and → e5-large +32% (both p<0.0001); on family
+  e5-large +20% (p≈0.02) but bge-m3 +12% is not significant (p≈0.21).
+- **Read with care:** (1) Gujarati queries are machine-translated English. (2) No chunking, so these English rows
+  differ from the 2026-10-14 chunked runs below (bge-m3 family nDCG@10 0.200 here, 0.201 there). (3) 42 paired tests (14 × 3 subsets), no
+  multiple-comparison correction. (4) R@100 is not in this report.
+
+## Gujarati queries against Gujarati statutes (strategy E, 2026-11-13)
+Same Gujarati queries as B1, but searched against the 567 statutes translated to Gujarati (`statute_texts_gu.jsonl`).
+Full tables and truncation counts: `results/dense_gu_statutes.md` (`python scripts/evaluate_gap.py --report gustat`).
+Change = (E − other) / other on nDCG@10; p = paired randomisation test.
+
+| Model | E vs B1 (same queries, English statutes), family 323 | all 836 | E vs English queries, family | all |
+|---|---|---|---|---|
+| e5-base | 0.1873 → 0.1504, **−19.7% (p≈0.003)** | −10.5% (p≈0.06) | 0.2198 → 0.1504, −31.6% (p<1e-5) | −33.1% (p<1e-5) |
+| e5-large | 0.2063 → 0.1666, **−19.3% (p≈0.003)** | −8.3% (p≈0.09) | 0.2147 → 0.1666, −22.4% (p≈0.0006) | −20.7% (p<1e-5) |
+| bge-m3 | 0.1760 → 0.2080, **+18.2% (p≈0.01)** | +5.1% (p≈0.25) | 0.2001 → 0.2080, +3.9% (p≈0.51) | −5.9% (p≈0.12) |
+| gte-multilingual-base | 0.1915 → 0.1808, −5.6% (p≈0.31) | −8.6% (p≈0.026) | no English run | |
+
+- **Translating the statutes helps only bge-m3.** For the two e5 models it hurts clearly on family (about −19%), and for
+  gte it does not help. So "translate the statutes" is not a general win; it depends on the model.
+- **With bge-m3, Gujarati against Gujarati is not significantly different from English** (family 0.2080 vs 0.2001, all 0.1692 vs
+  0.1799). This is the closest any Gujarati setup gets to the English score, but it is one model and the all-queries gain over B1 is
+  not significant.
+- **Truncation is part of the e5 story, not all of it.** Gujarati statutes are longer: 182 of 567 are over 512 tokens (153 in
+  English), the longest 47,656 tokens (40,377 in English). So the 512-token e5 models see less of each statute. bge-m3 and gte cut
+  only 2. But gte reads whole statutes too and gains nothing, so why bge-m3 gains is untested.
+- **gte-multilingual-base handles Gujarati** (the check we wanted, since its model card does not name the language): B1-gte is
+  the best of the four models on all queries (0.1746; vs e5-base p<1e-5, e5-large p<0.001, bge-m3 +7.8% p≈0.10). On family
+  gte is not significantly different from any of the other three (p 0.30–0.81). We have no English or back-translated run for gte, so its gap is unknown.
+- **No clear overall winner.** Best on all queries: gte with English statutes (0.1746). Best on family: bge-m3 with Gujarati
+  statutes (0.2080; e5-large with English statutes is 0.2063, not tested against it).
+- **Read with care:** (1) queries and statutes were translated by the same model (IndicTrans2 1B), so a gain from E may
+  partly be matching translation style; the Gujarati queries are machine-translated English, not real Gujarati. (2) No chunking.
+  (3) 39 paired tests (13 × 3 subsets), no multiple-comparison correction. (4) R@100 is not in this report.
+
+## Fusion of B and E (strategy C, 2026-11-13)
+Reciprocal Rank Fusion (RRF) merges two ranked lists: a statute scores `1/(60 + rank)` in each list, the scores are added,
+and the list is re-sorted. Two reports: `results/dense_fusion.md` (selected fusions with their inputs;
+`python scripts/fuse.py`, then `python scripts/evaluate_gap.py --report fusion`) and `results/dense_fusion_grid.md`
+(**all 16 combinations** of a B run with an E run; `python scripts/fusion_grid.py`). Nothing in the grid was picked after
+seeing scores. nDCG@10; p = paired randomisation test against the better of the two inputs.
+
+**Fusion nDCG@10, family 323** (rows = E model, columns = B model; the diagonal is the same model for B and E). Single runs: B = 0.1873 /
+0.2063 / 0.1760 / 0.1915, E = 0.1504 / 0.1666 / 0.2080 / 0.1808 for e5-base / e5-large / bge-m3 / gte.
+
+| E \ B | e5-base | e5-large | bge-m3 | gte |
+|---|---|---|---|---|
+| **e5-base** | 0.1933 | 0.1841 | 0.1811 | 0.1651 |
+| **e5-large** | 0.1842 | 0.2094 | 0.1963 | 0.1934 |
+| **bge-m3** | 0.2144 | **0.2303** | 0.1975 | 0.2207 |
+| **gte** | 0.1910 | 0.2196 | 0.1888 | 0.1857 |
+
+**Gain over the better of the two inputs** (positive = the fusion beats both), family / all 836:
+
+| E \ B | e5-base | e5-large | bge-m3 | gte |
+|---|---|---|---|---|
+| **e5-base** | +3.2% (p=0.45) / +5.1% (0.16) | −10.8% (0.033) / −1.9% (0.63) | +2.9% (0.59) / −4.5% (0.21) | −13.8% (0.04) / −11.3% (0.005) |
+| **e5-large** | −1.7% (0.81) / +2.6% (0.56) | +1.5% (0.75) / +6.2% (0.075) | **+11.5% (0.038)** / +0.8% (0.83) | +1.0% (0.87) / −3.8% (0.33) |
+| **bge-m3** | +3.1% (0.58) / −4.6% (0.24) | **+10.8% (0.01)** / +2.4% (0.49) | −5.0% (0.21) / +0.7% (0.79) | +6.1% (0.15) / **+8.8% (0.0055)** |
+| **gte** | +2.0% (0.73) / −3.1% (0.48) | +6.5% (0.15) / +6.1% (0.14) | +4.5% (0.4) / **+7.2% (0.028)** | −3.1% (0.43) / −2.1% (0.45) |
+
+- **Fusing B and E of the same model (the diagonal) never significantly beats that model's better run** (all p ≥ 0.075, on family and all).
+  It does beat the worse one, so it rescues e5's poor E.
+- **Some mixed-model fusions do beat both inputs:** on family bge-m3's E with e5-large's B (+10.8%, p≈0.01) and e5-large's E with
+  bge-m3's B (+11.5%, p≈0.038); on all bge-m3's E with gte's B (+8.8%, p≈0.0055) and gte's E with bge-m3's B (+7.2%, p≈0.028).
+  That is 4 of 32 cells (16 × 2 subsets) with p<0.05 in the useful direction, more than chance alone would give (about 1.6),
+  but each is a single uncorrected test.
+- **Fusing with a clearly weaker run hurts.** e5-base's E (0.150) fused with e5-large's or gte's B falls below that B alone
+  (−10.8% and −13.8% on family, p≈0.03–0.04; −11.3% on all with gte, p≈0.005).
+- **"Mixing models helps" is not a general rule.** Average gain over the better input: same-model fusions −0.8% (family) / +2.5% (all) /
+  −0.3% (family_clean); mixed-model +1.8% / −0.1% / +2.0%. The gain appears for **pairs of similar strength that make different
+  mistakes** (bge-m3, gte, e5-large), not for every mixed pair.
+- **Controls** (two models, one strategy; `fuse_gu_Bm3_Bgte`, `fuse_gu_Em3_Egte`): family 0.1937 (both B) and 0.2163 (both E) vs
+  0.2207 for E-m3 + B1-gte; all 0.1845 / 0.1821 vs 0.1899. The B+E mix adds at most a small edge over mixing two models with one
+  strategy (family vs both-E p≈0.57; all vs both-B p≈0.27, vs both-E p≈0.09), so the gain is mostly model diversity.
+- **Best fused cells vs English:** family bge-m3 E + e5-large B 0.2303; English runs score 0.2198 (e5-base), 0.2147 (e5-large),
+  0.2001 (bge-m3). On all, bge-m3 E + gte B 0.1899 vs English 0.1799 (bge-m3), 0.1740 (e5-base). These differences were **not tested**.
+- **Tie order matters a little.** RRF gives exact ties when ranks are mirrored (rank 17 in B and 1 in E vs rank 1 in B and 17 in E), and
+  they are ordered by statute id. Ordering them the other way changes a cell's nDCG@10 by 0.0017 on average and up to 0.0049 (family),
+  so differences smaller than that are not meaningful.
+- **Read with care:** (1) 108 paired tests (20 in the selected-runs report + 16 in the grid, × 3 subsets), no multiple-comparison
+  correction. (2) RRF constant 60 untuned, no weighted fusion. (3) The same-translator caveat of strategy E applies. (4) R@100 is not in
+  these reports. (5) No dev-set confirmation; the grid removes the selection problem for the pair, not the question of how it does on new data.
 
 ## Dense retrieval (English queries, 2026-10-14)
 Encoded on Colab (Tesla T4, fp16) with `scripts/dense.py`: bge-m3 took 89 s and bge-large-en 43 s, including

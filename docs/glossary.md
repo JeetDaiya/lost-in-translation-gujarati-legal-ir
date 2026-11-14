@@ -106,7 +106,7 @@ English test queries machine-translated into Gujarati, so the gap also contains 
 English statutes. B = search the English statutes directly with the Gujarati text, using a multilingual model.
 C = translate the statutes into Gujarati and search in Gujarati (not tested yet).
 
-**Run codes** (used in `results/language_gap_bm25.md`, `results/dense_runs.md` and `docs/results.md`). The letter
+**Run codes** (used in `results/language_gap_bm25.md`, `results/dense_runs.md`, `results/dense_main_models.md`, `results/dense_gu_statutes.md` and `docs/results.md`). The letter
 is what the query looks like: **R** = English original (the reference), **A** / **B** = strategy A / B. The number is
 the search method: **1** = BM25, **2** = dense. Exception: B1 is a dense run (the 1 only means "first B run").
 
@@ -123,6 +123,18 @@ the search method: **1** = BM25, **2** = dense. Exception: B1 is a dense run (th
 | B1 | Gujarati query as it is | e5-base | Strategy B |
 | R2-indic | English, masked + spacing fix | Indic SBERT | Is the Indic model weak at this *task*? |
 | B1-indic | Gujarati query as it is | Indic SBERT | Is the Indic model weak at *Gujarati*? |
+| R2-m3, A2-m3, B1-m3 | English / En→Gu→En (1B) / Gujarati | bge-m3 (8,192 tokens) | The same three query types for a long-context model, and does truncation explain the gap? |
+| R2-e5L, A2-e5L, B1-e5L | English / En→Gu→En (1B) / Gujarati | e5-large (512 tokens) | The same three query types for a larger e5 |
+| E, E-e5L, E-m3, E-gte | Gujarati query against the **Gujarati statutes** | e5-base, e5-large, bge-m3, gte | Strategy E ("translate the statutes"): does it beat B1 (same query, English statutes)? |
+| B1-gte | Gujarati query as it is, English statutes | gte-multilingual-base (8,192 tokens) | Check that gte handles Gujarati at all; also the reference for E-gte |
+| F, F-e5L, F-m3, F-gte | Fusion of B and E | e5-base, e5-large, bge-m3, gte | Strategy C: does merging the B and E rankings beat either? |
+| F-m3gte | Fusion of E-m3 and B1-gte | bge-m3 + gte | B+E with two different models |
+| F-Em3gte, F-Bm3gte | Fusion of E-m3 + E-gte / B1-m3 + B1-gte | bge-m3 + gte | Controls: two models, one strategy, to see whether mixing models alone explains F-m3gte |
+
+**Fusion / RRF (Reciprocal Rank Fusion)**: merge two ranked lists into one. For each query a statute gets
+`1/(60 + rank)` from each list it appears in (0 if absent), the scores are added, and statutes are re-sorted. Only ranks
+are used, so lists from different models can be mixed. The 60 is the usual constant; we did not tune it. A statute that is
+fairly high in both lists beats one that is first in only one.
 
 **e5-base / Indic SBERT**: the two dense models used (`intfloat/multilingual-e5-base`, a general multilingual
 model, and `l3cube-pune/indic-sentence-similarity-sbert`, a sentence-similarity model for Indian languages).

@@ -2,6 +2,100 @@
 
 Newest first. One entry per task: what changed, why, and how it was checked.
 
+## 2026-11-14
+- **Notebook cells for the missing gte rows.** `notebooks/dense_colab_gu_statutes.ipynb`: `run_dense` now takes `queries_file`
+  and `fix_spacing`; new cells 10 and 11 run gte-multilingual-base on English queries (`queries_test_masked.tsv`, `--fix-spacing`)
+  → `dense_gte_en_masked_spacefix` (R) and on back-translated queries (`queries_test_gu2en.tsv`) → `dense_gte_gu2en_1B` (A), both
+  against the English statutes, with the same settings as the bge-m3/e5-large runs in `dense_colab_main_model.ipynb`. Needs
+  `scripts/text_norm.py` and the two query files on Drive. **Not yet run**: the two runs and their rows in `evaluate_gap.py`
+  `--report main` are still to do, so the gte language-gap row in `results.md` stays empty until then. Checked: the notebook
+  loads as valid JSON with unique cell ids.
+
+## 2026-11-13
+- **Fusion (strategy C) of B and E, with the full 4 × 4 grid.** Added `scripts/fuse.py` (Reciprocal Rank Fusion, k=60, standard
+  library only, top 100; not tuned), `scripts/fusion_grid.py` (all 16 B-run × E-run fusions in memory, only tables saved →
+  `results/dense_fusion_grid.md`) and `evaluate_gap.py --report fusion` → `results/dense_fusion.md` (selected fusions against their
+  inputs). Fused runs in `runs/fuse_*_test.txt`: B+E for each of e5-base, e5-large, bge-m3, gte; E-m3 + B1-gte; and two controls
+  (B1-m3 + B1-gte, E-m3 + E-gte). Result (nDCG@10, gain over the better input): **same-model B+E never beats the better run**
+  (all 8 diagonal tests p ≥ 0.075). Some mixed-model cells do: family bge-m3 E + e5-large B +10.8% (p≈0.01), e5-large E + bge-m3 B
+  +11.5% (p≈0.038); all bge-m3 E + gte B +8.8% (p≈0.0055), gte E + bge-m3 B +7.2% (p≈0.028). Fusing with a clearly weaker run
+  **hurts** (e5-base's E with e5-large's or gte's B: −10.8% / −13.8% on family). Averages over diagonal vs the 12 mixed cells are not
+  consistent across subsets (family −0.8% vs +1.8%, all +2.5% vs −0.1%), so "mixing models helps" holds for similar-strength pairs, not
+  in general. The controls show most of the E-m3 + B1-gte gain is model diversity, not B+E.
+  **A scoring bug was found and fixed on the way.** RRF gives exact score ties (mirrored ranks), and `ir_measures` orders by the score
+  column, not the rank column, and keeps scores in single precision, so the saved files and the evaluation disagreed on tie order
+  (bge-m3 same-model fusion family nDCG@10 0.1939 vs 0.1975 depending only on that). `fuse.py` now writes strictly decreasing scores
+  (steps of ≥1e-6, order unchanged; ties ordered by statute id), and `fusion_grid.py` checks that the saved files score identically by
+  rank column and by score column. The numbers I first reported for the fusion were slightly off; corrected ones: E-m3 + B1-gte
+  (F-m3gte) family 0.2207 (was 0.2185), all 0.1899 (was 0.1889); bge-m3 same-model F family 0.1975 (was 0.1937); controls 0.2163 / 0.1937
+  family. No conclusion changed. Tie order still moves a cell by 0.0017 on average (max 0.0049, family), so smaller differences are not
+  meaningful.
+  Checked: every fused file has 836 queries × 100 lines, scores strictly decrease with rank on all 585,200 lines, a re-run gives
+  byte-identical files, the 4 diagonal grid cells equal the saved fused runs by both scoring paths, the older reports (`dense`, `main`,
+  `gustat`, default) still reproduce. **Not done:** dev-set confirmation (no dev Gujarati runs), fusion with A, weighted fusion, BM25.
+  Caveats: 108 paired tests without correction; the same-translator caveat of E; R@100 not reported.
+- **Gujarati queries vs Gujarati statutes (strategy E) run and evaluated; gte-multilingual-base added.** Run on Colab
+  with `notebooks/dense_colab_gu_statutes.ipynb`: E for e5-base, e5-large, bge-m3 and `Alibaba-NLP/gte-multilingual-base`
+  (`dense_{e5base,e5large,bgem3,gte}_gu_gustat_test.txt`), plus `dense_gte_gu` (gte, Gujarati vs English statutes) as a
+  check that gte handles Gujarati. Added `evaluate_gap.py --report gustat` → `results/dense_gu_statutes.md` (13 comparisons
+  × 3 subsets, truncation table). Result (nDCG@10, family 323 / all 836), E compared with B1 (same queries, English
+  statutes): e5-base 0.1873 → 0.1504 (**−19.7%, p≈0.003**) / −10.5% (p≈0.06); e5-large −19.3% (**p≈0.003**) / −8.3% (p≈0.09);
+  **bge-m3 0.1760 → 0.2080 (+18.2%, p≈0.01)** / +5.1% (p≈0.25); gte −5.6% (p≈0.31) / −8.6% (p≈0.026). So translating the
+  statutes helped only bge-m3. With bge-m3, Gujarati→Gujarati is not significantly different from English (family
+  0.2080 vs 0.2001, p≈0.51; all 0.1692 vs 0.1799, p≈0.12). For the 512-token e5 models E is much worse than English
+  (−32% / −22% on family): the Gujarati statutes are longer, so 182 of 567 are cut (153 in English) and 512 tokens covers less
+  of each; bge-m3 and gte cut only 2. But gte also reads whole statutes and does not gain, so truncation is not the whole
+  story and the reason bge-m3 gains is untested. **gte check passed:** B1-gte (Gujarati vs English statutes) is 0.1915 family
+  / 0.1746 all, the best on all queries of the four models (vs e5-base p<1e-5, e5-large p<0.001, bge-m3 +7.8% p≈0.10). There
+  is no English run for gte, so its language gap is not known.
+  Checked: all five new run files have 836 queries × 100 lines and no conflict markers; the existing run files are
+  unchanged (`git diff runs` empty); `--report dense`, `--report main` and the default report still reproduce byte for
+  byte; the R1u check passes. **Not checked:** I did not run anything on Colab myself, and gte's settings come from its
+  truncation file. Caveats: queries and statutes come from the same translator (IndicTrans2 1B), so a gain from E may
+  partly be matching style; no chunking; 39 paired tests with no multiple-comparison correction; R@100 not in this report.
+  Not done: BM25 on Gujarati (R0, E), fusion (C), gte on English and back-translated queries.
+- **bge-m3 and e5-large language-gap runs (PR #7) evaluated and documented.** PR #7 (`dense-bgem3-e5large`,
+  merged into main) added six Colab runs and `notebooks/dense_colab_main_model.ipynb` but no docs, results or
+  evaluation, so this entry and the matching `results.md`, `decisions.md`, `how_to_run.md` and `glossary.md`
+  changes were written afterwards, from the run files and their `*_truncation.json`. The runs (test split, same
+  custom no-chunking mode as the e5-base runs): R2 / A2 / B1 for **bge-m3** (suffix `-m3`, 8,192 tokens,
+  no prefixes) and **multilingual-e5-large** (suffix `-e5L`, 512 tokens, `query: `/`passage: `). Added
+  `evaluate_gap.py --report main` → `results/dense_main_models.md` (same metrics, subsets, paired tests and
+  truncation table; e5-base and BM25 rows included for comparison; 14 comparisons × 3 subsets).
+  Result (nDCG@10, change from English, family 323 / all 836): the round trip (A) costs bge-m3 nothing
+  (−0.2% / +2.4%, not significant) and *helps* e5-large (+6.9% p≈0.03 / +5.7% p≈0.01). Gujarati directly (B):
+  bge-m3 **−12.1% (p≈0.014) / −10.5% (p≈0.002)**; e5-large −3.9% (p≈0.41, not significant) / **−13.6% (p<0.0001)**.
+  **bge-m3 reads all 836 Gujarati queries in full (0 over the limit) and still loses ~10–12%**, so truncation is
+  not the whole reason for the Gujarati gap (e5-base B1 had 124 queries cut). On Gujarati e5-base is the weakest
+  of the three; bge-m3 and e5-large do not clearly beat each other (e5-large ahead on family p≈0.02, bge-m3 ahead
+  on all p≈0.055). On English the three models are not significantly different (all p>0.16).
+  Checked: all six run files have 836 queries × 100 lines; the e5-base rows in the new report equal
+  `dense_runs.md` (R2 0.2198, A2 0.2195, B1 0.1873 on family); `--report dense` and the default BM25 report still
+  reproduce `results/dense_runs.md` and `language_gap_bm25.md` byte for byte (git shows no change); the R1u sanity
+  check passes. **Not checked:** I did not re-run anything on Colab; the settings (model, limit, prefixes) are read
+  from the truncation files and the notebook. Caveats: Gujarati queries are machine-translated English; no
+  chunking (unlike the 2026-10-14 runs); 42 paired tests with no multiple-comparison correction, so single p-values
+  near 0.03 (including e5-large's gain from the round trip) are weak evidence; R@100 not in this report.
+
+- **Gujarati queries vs Gujarati statutes (strategy E): notebook prepared, not run** (needs Colab).
+  `notebooks/dense_colab_gu_statutes.ipynb` runs `scripts/dense.py` custom mode with
+  `--queries queries_test_gu.tsv --corpus statute_texts_gu.jsonl` for bge-m3, e5-large and e5-base (run files
+  `dense_{bgem3,e5large,e5base}_gu_gustat_test.txt`), built from `dense_colab_main_model.ipynb`. No change to
+  `dense.py`. Statute vectors go to `cache_gu/`, **not** `cache/`: `dense.py` keeps one statute cache per model,
+  so a different corpus in the same folder would overwrite the English statute vectors (found by reading the
+  cache code; the key includes a hash of the corpus, so results would still be right, only slower).
+  Checked: the code cells compile and the notebook is valid JSON; not run, so no numbers yet.
+  Expect heavy truncation: Gujarati takes more tokens, so e5 (512) will cut most Gujarati statutes; bge-m3 (8,192) is the
+  fairer test. Queries and statutes were translated by the same model (IndicTrans2 1B), so a gain over B1 may partly
+  come from matching translation style. Not done yet: add E to `evaluate_gap.py` and write the results once the
+  runs exist; BM25 for E and R0.
+- **`dense.py --trust-remote-code` added (custom mode, off by default)** so `Alibaba-NLP/gte-multilingual-base`
+  (8,192 tokens, 305M, needs the model repo's own code) can be run. Checked: the script compiles and `--help` shows the
+  flag. It then ran on Colab (the run files exist, so gte loaded with the pinned `transformers<5`): `dense_gte_gu_gustat`
+  (E) and `dense_gte_gu` (Gujarati vs English statutes, a check that gte handles Gujarati at all; compared with
+  bge-m3's B1-m3 family nDCG@10 0.176). The model card does not name Gujarati among its "70+" languages; the check passed
+  (see the first entry of this date).
+
 ## 2026-11-10
 - **Family ID lists for train and dev.** `scripts/build_ids.py` now writes `family_{train,dev,test}_ids.txt`
   with the same `is_family()` rule as before (it only wrote the test list). Needed to translate only the
