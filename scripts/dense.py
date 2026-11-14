@@ -327,6 +327,8 @@ if __name__ == "__main__":
     custom.add_argument("--depth", type=int, default=TOP_K)
     custom.add_argument("--batch-size", type=int, help="default: %d // max_seq_length" % TOKENS_PER_BATCH)
     custom.add_argument("--cache-dir", type=Path, help="folder for the per-model statute vector cache")
+    custom.add_argument("--trust-remote-code", action="store_true",
+                        help="let the model's Hugging Face repo run its own Python code (gte-multilingual-base needs it)")
     args = parser.parse_args()
 
     if args.queries is None:
@@ -349,6 +351,6 @@ if __name__ == "__main__":
             run_model(model_name, args.data_dir.resolve(), args.splits)
     else:
         from sentence_transformers import SentenceTransformer
-        st_model = SentenceTransformer(args.model[0], device="cuda")
+        st_model = SentenceTransformer(args.model[0], device="cuda", trust_remote_code=args.trust_remote_code)
         st_model.half()  # fp16
         run_custom(st_model, args.model[0], args)
