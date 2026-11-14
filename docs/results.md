@@ -17,7 +17,9 @@ Add one row per method. Record the query language, and use the run file name fro
 | 2026-11-13 | Fusion e5-large B + E (`fuse_e5large_gu_B_E_test.txt`) | Gujarati | 0.1567 | 0.2320 | – | 0.1308 | 0.2094 | 0.3323 | – | 0.1650 | F-e5L. About the same as B1-e5L alone, far above E-e5L |
 | 2026-11-13 | Fusion e5-base B + E (`fuse_e5base_gu_B_E_test.txt`) | Gujarati | 0.1367 | 0.1926 | – | 0.1113 | 0.1933 | 0.2542 | – | 0.1561 | F. About the same as B1 alone, far above E |
 | 2026-11-13 | gte-multilingual-base (`dense_gte_gu_gustat_test.txt`) | Gujarati, **Gujarati statutes** | 0.1596 | 0.2554 | – | 0.1262 | 0.1808 | 0.3275 | – | 0.1325 | E-gte. 8,192 tokens, no prefixes, 2 statutes cut |
-| 2026-11-13 | gte-multilingual-base (`dense_gte_gu_test.txt`) | **Gujarati** | 0.1746 | 0.2676 | – | 0.1406 | 0.1915 | 0.3207 | – | 0.1463 | B1-gte. English statutes. Best on all queries of the four models. No English run for gte |
+| 2026-11-13 | gte-multilingual-base (`dense_gte_gu_test.txt`) | **Gujarati** | 0.1746 | 0.2676 | – | 0.1406 | 0.1915 | 0.3207 | – | 0.1463 | B1-gte. English statutes. Best Gujarati-query run on all queries of the four models. English and back-translated gte runs added 2026-11-14 (rows below) |
+| 2026-11-14 | gte-multilingual-base (`dense_gte_en_masked_spacefix_test.txt`) | English, masked + spacing fix | 0.1989 | 0.2973 | – | 0.1611 | 0.2200 | 0.3576 | – | 0.1690 | R2-gte. 8,192 tokens, no prefixes, 2 statutes cut. Best English run on all queries (vs e5-base p≈0.004, bge-m3 p≈0.005, e5-large p<1e-4) |
+| 2026-11-14 | gte-multilingual-base (`dense_gte_gu2en_1B_test.txt`) | Gujarati → English (IndicTrans2 1B) | 0.2014 | 0.2988 | – | 0.1627 | 0.2275 | 0.3723 | – | 0.1720 | A2-gte. Not different from English (p≈0.53 all, 0.20 family); better than B1-gte (+13.3% all, p<1e-5) |
 | 2026-11-13 | bge-m3 (`dense_bgem3_gu_gustat_test.txt`) | Gujarati, **Gujarati statutes** | 0.1692 | 0.2622 | – | 0.1348 | 0.2080 | 0.3506 | – | 0.1549 | E-m3. Better than B1-m3 on family (p≈0.01), not significantly different from English |
 | 2026-11-13 | e5-large (`dense_e5large_gu_gustat_test.txt`) | Gujarati, **Gujarati statutes** | 0.1353 | 0.2005 | – | 0.1124 | 0.1666 | 0.2714 | – | 0.1298 | E-e5L. Worse than B1-e5L on family (p≈0.003). 182 statutes cut at 512 tokens |
 | 2026-11-13 | e5-base (`dense_e5base_gu_gustat_test.txt`) | Gujarati, **Gujarati statutes** | 0.1164 | 0.1658 | – | 0.0973 | 0.1504 | 0.2083 | – | 0.1243 | E. Worse than B1 on family (p≈0.003). 182 statutes cut at 512 tokens |
@@ -150,7 +152,7 @@ Change = (E − other) / other on nDCG@10; p = paired randomisation test.
 | e5-base | 0.1873 → 0.1504, **−19.7% (p≈0.003)** | −10.5% (p≈0.06) | 0.2198 → 0.1504, −31.6% (p<1e-5) | −33.1% (p<1e-5) |
 | e5-large | 0.2063 → 0.1666, **−19.3% (p≈0.003)** | −8.3% (p≈0.09) | 0.2147 → 0.1666, −22.4% (p≈0.0006) | −20.7% (p<1e-5) |
 | bge-m3 | 0.1760 → 0.2080, **+18.2% (p≈0.01)** | +5.1% (p≈0.25) | 0.2001 → 0.2080, +3.9% (p≈0.51) | −5.9% (p≈0.12) |
-| gte-multilingual-base | 0.1915 → 0.1808, −5.6% (p≈0.31) | −8.6% (p≈0.026) | no English run | |
+| gte-multilingual-base | 0.1915 → 0.1808, −5.6% (p≈0.31) | −8.6% (p≈0.026) | 0.2200 → 0.1808, −17.8% (p≈0.003) | −19.8% (p<1e-5) |
 
 - **Translating the statutes helps only bge-m3.** For the two e5 models it hurts clearly on family (about −19%), and for
   gte it does not help. So "translate the statutes" is not a general win; it depends on the model.
@@ -162,7 +164,7 @@ Change = (E − other) / other on nDCG@10; p = paired randomisation test.
   only 2. But gte reads whole statutes too and gains nothing, so why bge-m3 gains is untested.
 - **gte-multilingual-base handles Gujarati** (the check we wanted, since its model card does not name the language): B1-gte is
   the best of the four models on all queries (0.1746; vs e5-base p<1e-5, e5-large p<0.001, bge-m3 +7.8% p≈0.10). On family
-  gte is not significantly different from any of the other three (p 0.30–0.81). We have no English or back-translated run for gte, so its gap is unknown.
+  gte is not significantly different from any of the other three (p 0.30–0.81). **gte's language gap** (English and back-translated runs added 2026-11-14): English 0.2200 family / 0.1989 all, back-translated 0.2275 / 0.2014, Gujarati queries (B1-gte) 0.1915 / 0.1746. So Gujarati costs gte **−13.0% family (p≈0.004) and −12.2% all (p<1e-4)**, about the same as bge-m3 (−12.1%, p≈0.014), and translating the queries back to English **recovers all of it** (A vs English p≈0.20 family, 0.53 all; A vs B1 p<0.001). gte is also the best English run on all queries (0.1989; vs e5-base p≈0.004, bge-m3 p≈0.005, e5-large p<1e-4), so it is the strongest model overall with English or back-translated queries; on family it is not significantly different from e5-large (A: 0.2275 vs 0.2294). Our earlier guess that the gap would be small for gte was wrong.
 - **No clear overall winner.** Best on all queries: gte with English statutes (0.1746). Best on family: bge-m3 with Gujarati
   statutes (0.2080; e5-large with English statutes is 0.2063, not tested against it).
 - **Read with care:** (1) queries and statutes were translated by the same model (IndicTrans2 1B), so a gain from E may
@@ -210,7 +212,7 @@ seeing scores. nDCG@10; p = paired randomisation test against the better of the 
   0.2207 for E-m3 + B1-gte; all 0.1845 / 0.1821 vs 0.1899. The B+E mix adds at most a small edge over mixing two models with one
   strategy (family vs both-E p≈0.57; all vs both-B p≈0.27, vs both-E p≈0.09), so the gain is mostly model diversity.
 - **Best fused cells vs English:** family bge-m3 E + e5-large B 0.2303; English runs score 0.2198 (e5-base), 0.2147 (e5-large),
-  0.2001 (bge-m3). On all, bge-m3 E + gte B 0.1899 vs English 0.1799 (bge-m3), 0.1740 (e5-base). These differences were **not tested**.
+  0.2001 (bge-m3), 0.2200 (gte). On all, bge-m3 E + gte B 0.1899 vs English 0.1799 (bge-m3), 0.1740 (e5-base), but 0.1989 (gte, added 2026-11-14), which is higher. These differences were **not tested**. So the best fusion does not beat gte on English queries.
 - **Tie order matters a little.** RRF gives exact ties when ranks are mirrored (rank 17 in B and 1 in E vs rank 1 in B and 17 in E), and
   they are ordered by statute id. Ordering them the other way changes a cell's nDCG@10 by 0.0017 on average and up to 0.0049 (family),
   so differences smaller than that are not meaningful.

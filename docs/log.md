@@ -7,9 +7,17 @@ Newest first. One entry per task: what changed, why, and how it was checked.
   and `fix_spacing`; new cells 10 and 11 run gte-multilingual-base on English queries (`queries_test_masked.tsv`, `--fix-spacing`)
   → `dense_gte_en_masked_spacefix` (R) and on back-translated queries (`queries_test_gu2en.tsv`) → `dense_gte_gu2en_1B` (A), both
   against the English statutes, with the same settings as the bge-m3/e5-large runs in `dense_colab_main_model.ipynb`. Needs
-  `scripts/text_norm.py` and the two query files on Drive. **Not yet run**: the two runs and their rows in `evaluate_gap.py`
-  `--report main` are still to do, so the gte language-gap row in `results.md` stays empty until then. Checked: the notebook
-  loads as valid JSON with unique cell ids.
+  `scripts/text_norm.py` and the two query files on Drive. Checked: the notebook loads as valid JSON with unique cell ids.
+- **gte English (R) and back-translated (A) runs added and scored.** Colab runs copied to `runs/`
+  (`dense_gte_en_masked_spacefix`, `dense_gte_gu2en_1B`, 836 queries × 100 lines each; metadata matches the other gte runs:
+  8,192 tokens, 0 queries cut, 2 statutes cut, `--fix-spacing` only on the English run). Added `R2-gte`, `A2-gte`, `B1-gte` to
+  `RUNS_MAIN` in `evaluate_gap.py` with 9 new pairs, and `R2-gte` vs `E-gte` to the gustat report (main report: 23 comparisons;
+  the gustat method text no longer says gte has no English run). Result (nDCG@10 family / all): R2-gte 0.2200 / 0.1989, A2-gte 0.2275 /
+  0.2014, B1-gte 0.1915 / 0.1746. Gujarati costs gte −13.0% (family, p≈0.004) and −12.2% (all, p<1e-4), the same size as bge-m3;
+  back-translating the queries recovers it (A vs English p≈0.20 / 0.53). gte is the best English run on all queries (p≤0.005 against
+  the other three). I had guessed the gap would be small; it is not. E-gte vs English: −17.8% family (p≈0.003), −19.8% all
+  (p<1e-5). Checked: `--report dense`, the default report and `--report fusion` unchanged by this edit (`git diff results`
+  shows only `dense_main_models.md` and `dense_gu_statutes.md`).
 
 ## 2026-11-13
 - **Fusion (strategy C) of B and E, with the full 4 × 4 grid.** Added `scripts/fuse.py` (Reciprocal Rank Fusion, k=60, standard
@@ -47,7 +55,7 @@ Newest first. One entry per task: what changed, why, and how it was checked.
   of each; bge-m3 and gte cut only 2. But gte also reads whole statutes and does not gain, so truncation is not the whole
   story and the reason bge-m3 gains is untested. **gte check passed:** B1-gte (Gujarati vs English statutes) is 0.1915 family
   / 0.1746 all, the best on all queries of the four models (vs e5-base p<1e-5, e5-large p<0.001, bge-m3 +7.8% p≈0.10). There
-  is no English run for gte, so its language gap is not known.
+  was no English run for gte at that point (added 2026-11-14, see above).
   Checked: all five new run files have 836 queries × 100 lines and no conflict markers; the existing run files are
   unchanged (`git diff runs` empty); `--report dense`, `--report main` and the default report still reproduce byte for
   byte; the R1u check passes. **Not checked:** I did not run anything on Colab myself, and gte's settings come from its

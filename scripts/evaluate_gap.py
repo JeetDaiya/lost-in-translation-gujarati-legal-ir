@@ -22,7 +22,7 @@ the BM25 run on the 200M back-translation is called A1-200M (A2 is the dense run
 
 Main-models report (--report main): the same for bge-m3 (suffix -m3, 8,192 tokens) and multilingual-e5-large
 (suffix -e5L, 512 tokens) on English / back-translated / Gujarati queries, next to the e5-base rows (R2, A2, B1)
-and the BM25 English run. Writes results/dense_main_models.md.
+and the BM25 English run; gte-multilingual-base rows (suffix -gte, 8,192 tokens) are included. Writes results/dense_main_models.md.
 
 Translated-statutes report (--report gustat): strategy E, Gujarati queries against the Gujarati statutes
 (`statute_texts_gu.jsonl`), for e5-base (E), bge-m3 (E-m3), e5-large (E-e5L) and gte-multilingual-base (E-gte),
@@ -86,6 +86,9 @@ RUNS_MAIN = {  # BM25 and e5-base rows first (reference), then bge-m3, then e5-l
     "R2-e5L": ("dense_e5large_en_masked_spacefix_test.txt", "e5-large, English, masked + spacing fix"),
     "A2-e5L": ("dense_e5large_gu2en_1B_test.txt", "e5-large, En→Gu→En 1B"),
     "B1-e5L": ("dense_e5large_gu_test.txt", "e5-large, Gujarati queries"),
+    "R2-gte": ("dense_gte_en_masked_spacefix_test.txt", "gte-multilingual-base, English, masked + spacing fix"),
+    "A2-gte": ("dense_gte_gu2en_1B_test.txt", "gte-multilingual-base, En→Gu→En 1B"),
+    "B1-gte": ("dense_gte_gu_test.txt", "gte-multilingual-base, Gujarati queries"),
 }
 RUNS_GUSTAT = {  # English reference, Gujarati vs English statutes (B1), Gujarati vs Gujarati statutes (E)
     "R1u": RUNS_DENSE["R1u"],  # also needed by the sanity check below
@@ -99,6 +102,7 @@ RUNS_GUSTAT = {  # English reference, Gujarati vs English statutes (B1), Gujarat
     "R2-m3": RUNS_MAIN["R2-m3"],
     "B1-m3": RUNS_MAIN["B1-m3"],
     "E-m3": ("dense_bgem3_gu_gustat_test.txt", "bge-m3, Gujarati queries, Gujarati statutes"),
+    "R2-gte": RUNS_MAIN["R2-gte"],
     "B1-gte": ("dense_gte_gu_test.txt", "gte-multilingual-base, Gujarati queries, English statutes"),
     "E-gte": ("dense_gte_gu_gustat_test.txt", "gte-multilingual-base, Gujarati queries, Gujarati statutes"),
 }
@@ -149,6 +153,15 @@ PAIRS_MAIN = [  # (first, second); gap = first - second
     ("B1-m3", "B1-e5L"),     # bge-m3 vs e5-large, Gujarati queries
     ("R1s", "R2-m3"),        # BM25 vs bge-m3, English
     ("R1s", "R2-e5L"),       # BM25 vs e5-large, English
+    ("R2-gte", "A2-gte"),    # language gap, strategy A, gte
+    ("R2-gte", "B1-gte"),    # language gap, strategy B, gte
+    ("A2-gte", "B1-gte"),    # which strategy is better, gte
+    ("R2", "R2-gte"),        # e5-base vs gte, English
+    ("R2-m3", "R2-gte"),     # bge-m3 vs gte, English
+    ("R2-e5L", "R2-gte"),    # e5-large vs gte, English
+    ("A2-m3", "A2-gte"),     # bge-m3 vs gte, back-translated queries
+    ("A2-e5L", "A2-gte"),    # e5-large vs gte, back-translated queries
+    ("R1s", "R2-gte"),       # BM25 vs gte, English
 ]
 PAIRS_GUSTAT = [  # (first, second); gap = first - second
     ("B1", "E"),             # does translating the statutes help? e5-base
@@ -158,6 +171,7 @@ PAIRS_GUSTAT = [  # (first, second); gap = first - second
     ("R2", "E"),             # language gap left after translating the statutes, e5-base
     ("R2-e5L", "E-e5L"),     # e5-large
     ("R2-m3", "E-m3"),       # bge-m3
+    ("R2-gte", "E-gte"),     # gte
     ("E-m3", "E-e5L"),       # which model is best with Gujarati statutes
     ("E-m3", "E-gte"),
     ("E-gte", "E-e5L"),
@@ -267,8 +281,8 @@ elif REPORT == "gustat":
               "IndicTrans2 1B); nothing else changes between the two. Models: `multilingual-e5-base` / "
               "`multilingual-e5-large` (512 tokens, `query: ` / `passage: `), `BAAI/bge-m3` and "
               "`Alibaba-NLP/gte-multilingual-base` (8,192 tokens, no prefixes). Cosine similarity, top 100, fp16, "
-              "**no chunking**: a text longer than the limit is cut by the model (counts below). gte has no English "
-              "reference run, so its gap to English is not shown. The queries and the statutes were translated by the "
+              "**no chunking**: a text longer than the limit is cut by the model (counts below). gte's English "
+              "reference run (R2-gte) is the one from `results/dense_main_models.md`. The queries and the statutes were translated by the "
               "same model, so a gain from E may partly come from matching translation style.")
 else:
     title = "# Dense retrieval and the language gap (test split)"
