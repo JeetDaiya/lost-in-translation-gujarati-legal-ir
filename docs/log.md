@@ -3,6 +3,14 @@
 Newest first. One entry per task: what changed, why, and how it was checked.
 
 ## 2026-11-14
+- **Holm correction added.** New `scripts/holm.py` (`holm_adjust`, self-test with the glossary example). Every report in
+  `evaluate_gap.py` gets a `p (Holm)` column (adjusted over all comparisons in the report × 3 subsets), and both fusion grids print
+  `Holm` next to each p (adjusted over their 96 p-values). Raw p-values are unchanged: checked by dropping the new column and comparing
+  with the old result files (only the method paragraph differs). Colab not needed. Result: all-queries language gaps and the
+  translate-the-query fix survive; every family-only gap, "E helps bge-m3", "gte is the best English model" (only vs e5-large holds) and
+  **every fusion gain** do not; in the grids 0 positive cells survive (25 negative cells do, fusion with a weak run hurts).
+  Summary in `results.md` ("What survives the Holm correction"). Decision row in `decisions.md` updated (it first said "no correction").
+
 - **Fusion with A, and fusions tested against English.** `scripts/fusion_grid.py` takes an optional `A` argument: the same 4 × 4
   grid with the back-translated runs (`dense_*_gu2en_1B`) instead of B → `results/dense_fusion_grid_A.md` (no saved A+E runs, so
   no diagonal check; in-memory only). Both grids (A and B) now also test every cell against gte on English queries

@@ -161,5 +161,8 @@ shown as `<1e-05`.
 vary. It assumes bell-shaped differences, which per-query nDCG is not (many zeros), so we trust the randomisation
 test more. The two almost always agree here.
 
-**Holm correction**: a way to make p-values stricter when many comparisons are run. Not applied yet; the reports
-show raw p-values.
+**Holm correction**: a way to make p-values stricter when many comparisons are run. Holm sorts the p-values, multiplies the
+smallest by the number of tests m, the next by m − 1, and so on, and never lets a later test look more significant than an
+earlier one. The reports now have a **p (Holm)** column: the adjusted p-value, still significant if below 0.05
+(`scripts/holm.py`; one batch = all comparisons in one report, over the 3 subsets). "Not significant after Holm" means
+"we cannot rule out luck", not "no difference".

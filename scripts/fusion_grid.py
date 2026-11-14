@@ -26,6 +26,7 @@ from ir_measures import R, nDCG
 from pathlib import Path
 
 from fuse import fuse, read_run
+from holm import holm_adjust
 
 ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
@@ -127,8 +128,26 @@ lines = [f"# Fusion grid: every {FIRST} run with every E run (test split)", "",
          + (", the earlier same-model fusion. " if FIRST == "B" else ". ") +
          "Gain = (fusion − better input) / better input on nDCG@10, where the better input is the higher-scoring of "
          "the two runs on that subset; p = paired randomisation test of the fusion against that input "
-         f"({N_PERM:,} sign flips, seed {SEED}).", ""]
+         f"({N_PERM:,} sign flips, seed {SEED}). **Holm** = that p-value after Holm's correction for running many tests, "
+         "adjusted over all 96 p-values in this file (16 cells × 3 subsets × 2 comparisons: against the better input and "
+         "against English); an adjusted value below 0.05 is still significant after correction (`scripts/holm.py`).", ""]
 names = list(MODELS)
+
+
+def better_input(bm, em, ids):
+    b_sc, e_sc = single[(bm, "B")][0], single[(em, "E")][0]  # "B" = key of the first run, whichever FIRST is
+    return b_sc if mean(b_sc, ids) >= mean(e_sc, ids) else e_sc
+
+
+# All p-values first (per cell: against its better input, and against English), so Holm's correction can see them all.
+pvals = {}
+for subset, ids in SUBSETS.items():
+    for em in names:
+        for bm in names:
+            fused = grid[(bm, em)][0]
+            for kind, ref in (("better", better_input(bm, em, ids)), ("english", english_ref)):
+                pvals[(kind, subset, bm, em)] = sign_flip_p(np.array([fused[q] - ref[q] for q in ids]))
+holm = dict(zip(pvals, holm_adjust(list(pvals.values()))))
 for subset, ids in SUBSETS.items():
     lines += [f"## {subset} ({len(ids)} queries)", "", "**Single runs** (nDCG@10 / R@10):", "",
               f"| Model | {FIRST} (English statutes) | E (Gujarati statutes) |", "|---|---|---|"]
@@ -145,12 +164,11 @@ for subset, ids in SUBSETS.items():
         row = []
         for bm in names:
             fused = grid[(bm, em)][0]
-            b_sc, e_sc = single[(bm, "B")][0], single[(em, "E")][0]
-            better = b_sc if mean(b_sc, ids) >= mean(e_sc, ids) else e_sc
+            better = better_input(bm, em, ids)
             gain = (mean(fused, ids) - mean(better, ids)) / mean(better, ids)
-            p = sign_flip_p(np.array([fused[q] - better[q] for q in ids]))
+            p, h = pvals[("better", subset, bm, em)], holm[("better", subset, bm, em)]
             gains[(bm, em)] = gain
-            row.append(f"{gain:+.1%} (p={fmt_p(p)})")
+            row.append(f"{gain:+.1%} (p={fmt_p(p)}, Holm {h:.2g})")
         rows.append((em, row))
     lines += ["", "**Gain over the better of the two inputs** (nDCG@10; positive = the fusion beats both inputs):", "",
               f"| E \\ {FIRST} | " + " | ".join(names) + " |", "|---|" + "---|" * len(names)]
@@ -162,8 +180,8 @@ for subset, ids in SUBSETS.items():
         for bm in names:
             fused = grid[(bm, em)][0]
             gain = (mean(fused, ids) - mean(english_ref, ids)) / mean(english_ref, ids)
-            p = sign_flip_p(np.array([fused[q] - english_ref[q] for q in ids]))
-            row.append(f"{gain:+.1%} (p={fmt_p(p)})")
+            p, h = pvals[("english", subset, bm, em)], holm[("english", subset, bm, em)]
+            row.append(f"{gain:+.1%} (p={fmt_p(p)}, Holm {h:.2g})")
         eng_rows.append((em, row))
     lines += ["", f"**Fusion against English queries** (gte on the English queries, `{ENGLISH_REF}`: nDCG@10 "
                   f"{mean(english_ref, ids):.4f} on this subset, a fixed reference: the best English run on all queries; positive = the fusion of Gujarati "

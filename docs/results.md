@@ -239,6 +239,24 @@ Same 4 × 4 grid as above with the back-translated queries (A, English statutes)
   Fusion buys nothing once a strong model sees English text. Fusion is still the only thing that helped a weak B or A input.
 - Caveats as before: RRF untuned, 96 uncorrected tests per grid, tie order moves a cell by about 0.001 (A) / 0.0017 (B), and the
   queries are machine-translated English.
+## What survives the Holm correction (2026-11-14)
+Every report now has a `p (Holm)` column (adjusted over all its comparisons × 3 subsets; below 0.05 = still significant). Raw p-values
+in the tables above are unchanged. Counts of tests with raw p < 0.05 that still pass: main models 10 of 35 (69 tests), Gujarati
+statutes 10 of 24 (42), fusion report 15 of 29 (60), dense (e5-base) 19 of 23 (33), BM25 4 of 10 (15). In both fusion grids,
+**no fusion that beats its better input survives** (grid B: 0 of 96 tests pass in the positive direction, 15 pass only because a fusion is *worse*; grid A: 0 and 10).
+- **Survives (all 836 queries):** Gujarati queries cost gte (−12.2%, Holm 0.004) and e5-large (−13.6%, Holm 0.006); translating the
+  query back to English beats using Gujarati for gte (+13.3%, Holm 0.0007), e5-large (+18.2%, 0.0007) and bge-m3 (+12.5%, 0.006);
+  the Gujarati statutes are worse than English queries for e5-base
+  (−33%), e5-large (−21%) and gte (−19.8%), all Holm 0.0004.
+- **Does not survive:** gte being the best English model (only its win over e5-large holds, −16.5%, Holm 0.005; over e5-base Holm 0.21, over
+  bge-m3 0.29), so call gte "at least as good as the others", not "the best"; the bge-m3 gap on all queries (−10.5%, Holm 0.09); every language gap measured on the **family subset alone**
+  (gte −13.0%, Holm 0.21; bge-m3 −12.1%, 0.70; A vs B for gte 0.054); "E beats B1 for bge-m3" (+18.2%, raw p≈0.01, **Holm 0.22**);
+  "E hurts e5-base and e5-large vs B1 on family" (−19.7% / −19.3%, raw p≈0.003, Holm 0.08); gte E vs B1 (Holm 1); the fusion cells
+  that looked like gains (for example family bge-m3 E + e5-large B, raw p≈0.01).
+- **What this means for the claims:** the language gap and the "translate the query" fix are solid on all queries. The family-subset
+  numbers are consistent in direction but too few queries to be proven on their own. Treat "translating the statutes helps bge-m3"
+  and every fusion gain as **unproven**.
+
 ## Dense retrieval (English queries, 2026-10-14)
 Encoded on Colab (Tesla T4, fp16) with `scripts/dense.py`: bge-m3 took 89 s and bge-large-en 43 s, including
 the model download (e5 time not recorded). nDCG@10 / R@100 per subset

@@ -46,6 +46,8 @@ from ir_measures import AP, RR, R, nDCG
 from pathlib import Path
 from scipy import stats
 
+from holm import holm_adjust
+
 ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
 
@@ -317,21 +319,32 @@ lines += ["", gap_title, "",
           gap_sign + " "
           f"Paired tests over queries on per-query nDCG@10: **t** = paired t-test (scipy `ttest_rel`); "
           f"**rand** = paired randomisation test (sign flips, {N_PERM:,} permutations, seed {SEED}), two-sided. "
-          "nDCG@10 per query is very skewed (many zeros), so trust **rand** more; they should agree.", ""]
+          "nDCG@10 per query is very skewed (many zeros), so trust **rand** more; they should agree. "
+          "**Holm** = the rand p-value after Holm's correction for running many tests: it is adjusted over all "
+          f"{len(PAIRS) * 3} comparisons in this report (3 subsets × {len(PAIRS)} pairs), so compare it with 0.05 "
+          "(adjusted p below 0.05 = still significant after correction; `scripts/holm.py`).", ""]
+# p-values first, so the Holm correction can see all of them
+rand_p = {}
+for subset in ("family", "family_clean", "all"):
+    ids = SUBSETS[subset]
+    for ref, other in PAIRS:
+        rand_p[(subset, ref, other)] = sign_flip_p(
+            np.array([per_query[ref]["nDCG@10"][q] - per_query[other]["nDCG@10"][q] for q in ids]))
+holm_p = dict(zip(rand_p, holm_adjust(list(rand_p.values()))))
 for subset in ("family", "family_clean", "all"):
     ids = SUBSETS[subset]
     lines += [f"### {subset} ({len(ids)} queries)", "",
-              "| Reference | Other | nDCG@10 ref | nDCG@10 other | gap (rel.) | R@10 ref | R@10 other | gap (rel.) | p (t) | p (rand) |",
-              "|---|---|---|---|---|---|---|---|---|---|"]
+              "| Reference | Other | nDCG@10 ref | nDCG@10 other | gap (rel.) | R@10 ref | R@10 other | gap (rel.) | p (t) | p (rand) | p (Holm) |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
     for ref, other in PAIRS:
         cells = []
         for name in ("nDCG@10", "R@10"):
             a, b = mean(ref, name, ids), mean(other, name, ids)
             cells += [f"{a:.4f}", f"{b:.4f}", f"{a - b:+.4f} ({(a - b) / a:+.1%})"]
-        diff = np.array([per_query[ref]["nDCG@10"][q] - per_query[other]["nDCG@10"][q] for q in ids])
         p_t = stats.ttest_rel([per_query[ref]["nDCG@10"][q] for q in ids],
                               [per_query[other]["nDCG@10"][q] for q in ids]).pvalue
-        lines.append(f"| {ref} | {other} | " + " | ".join(cells) + f" | {p_t:.4g} | {fmt_rand_p(sign_flip_p(diff))} |")
+        lines.append(f"| {ref} | {other} | " + " | ".join(cells) + f" | {p_t:.4g} | {fmt_rand_p(rand_p[(subset, ref, other)])} | "
+                     f"{holm_p[(subset, ref, other)]:.4g} |")
     lines.append("")
 
 if REPORT in ("dense", "main", "gustat"):
