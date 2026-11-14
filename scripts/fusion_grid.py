@@ -1,20 +1,25 @@
-"""All 16 fusions of a B run with an E run (4 models x 4 models), with nothing picked after the fact.
+"""All 16 fusions of a B run (or an A run) with an E run (4 models x 4 models), with nothing picked after the fact.
 
-B = Gujarati queries against the English statutes, E = Gujarati queries against the Gujarati statutes.
-Models: e5-base, e5-large, bge-m3, gte-multilingual-base. Each (B model, E model) pair is fused with
+B = Gujarati queries against the English statutes, A = the same queries translated back to English (IndicTrans2 1B)
+against the English statutes, E = Gujarati queries against the Gujarati statutes.
+Models: e5-base, e5-large, bge-m3, gte-multilingual-base. Each (B or A model, E model) pair is fused with
 Reciprocal Rank Fusion (scripts/fuse.py, k=60) in memory, so no run files are written (16 files would add
 about 70 MB to git); only the tables are saved.
 
 For every pair, per subset (family 323, all 836, family_clean 282):
   nDCG@10 and R@10 of the fusion, the gain over the better of its two inputs, and a paired randomisation test
   (sign flips of the per-query nDCG@10 difference, 100,000 permutations, seed 0, same test as evaluate_gap.py).
-The diagonal (same model for B and E) is also a check: it must reproduce runs/fuse_*_gu_B_E_test.txt.
+Each cell is also compared with the best English run (gte, runs/dense_gte_en_masked_spacefix_test.txt), the fixed
+reference for "does the fusion reach what English queries give?".
+For B the diagonal (same model for B and E) is also a check: it must reproduce runs/fuse_*_gu_B_E_test.txt.
+(There are no saved A + E runs, so nothing to check for A.)
 
-Reads runs/dense_*_gu_test.txt, runs/dense_*_gu_gustat_test.txt, data/processed/{qrels_test,family_test_ids,leaky_test_ids}.
-Writes results/dense_fusion_grid.md. Needs ir_measures and numpy (the project environment).
+Reads runs/dense_*_gu_test.txt (B) or runs/dense_*_gu2en_1B_test.txt (A), runs/dense_*_gu_gustat_test.txt, data/processed/{qrels_test,family_test_ids,leaky_test_ids}.
+Writes results/dense_fusion_grid.md (B) or results/dense_fusion_grid_A.md (A). Needs ir_measures and numpy (the project environment).
 
-Usage: python scripts/fusion_grid.py
+Usage: python scripts/fusion_grid.py [A]     # no argument = B
 """
+import sys
 import ir_measures
 import numpy as np
 from ir_measures import R, nDCG
@@ -24,14 +29,21 @@ from fuse import fuse, read_run
 
 ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
-OUT = ROOT / "results" / "dense_fusion_grid.md"
+FIRST = sys.argv[1] if len(sys.argv) > 1 else "B"
+assert FIRST in ("A", "B"), "usage: python scripts/fusion_grid.py [A]"
+OUT = ROOT / "results" / ("dense_fusion_grid.md" if FIRST == "B" else "dense_fusion_grid_A.md")
+ENGLISH_REF = "dense_gte_en_masked_spacefix"
 N_PERM, SEED = 100_000, 0
 
-MODELS = {  # label -> (B run, E run)
-    "e5-base": ("dense_e5base_gu", "dense_e5base_gu_gustat"),
-    "e5-large": ("dense_e5large_gu", "dense_e5large_gu_gustat"),
-    "bge-m3": ("dense_bgem3_gu", "dense_bgem3_gu_gustat"),
-    "gte": ("dense_gte_gu", "dense_gte_gu_gustat"),
+_FIRST_RUN = {"B": {"e5-base": "dense_e5base_gu", "e5-large": "dense_e5large_gu", "bge-m3": "dense_bgem3_gu",
+                    "gte": "dense_gte_gu"},
+              "A": {"e5-base": "dense_e5base_gu2en_1B", "e5-large": "dense_e5large_gu2en_1B",
+                    "bge-m3": "dense_bgem3_gu2en_1B", "gte": "dense_gte_gu2en_1B"}}[FIRST]
+MODELS = {  # label -> (B or A run, E run)
+    "e5-base": (_FIRST_RUN["e5-base"], "dense_e5base_gu_gustat"),
+    "e5-large": (_FIRST_RUN["e5-large"], "dense_e5large_gu_gustat"),
+    "bge-m3": (_FIRST_RUN["bge-m3"], "dense_bgem3_gu_gustat"),
+    "gte": (_FIRST_RUN["gte"], "dense_gte_gu_gustat"),
 }
 SAVED_DIAGONAL = {"e5-base": "fuse_e5base_gu_B_E", "e5-large": "fuse_e5large_gu_B_E",
                   "bge-m3": "fuse_bgem3_gu_B_E", "gte": "fuse_gte_gu_B_E"}
@@ -89,38 +101,42 @@ for bm in MODELS:
 # Sanity check: the diagonal must equal the saved fused runs.
 # Two ways of scoring the saved file must agree: by its rank column, and as evaluate_gap.py does, with the normal
 # ir_measures reader (which orders by the score column, so exact ties in the scores would be re-broken there).
-for m, name in SAVED_DIAGONAL.items():
+for m, name in (SAVED_DIAGONAL.items() if FIRST == "B" else []):
     by_rank = per_query(read_run(name))
     by_score = {x.query_id: x.value for x in ir_measures.iter_calc(
         [nDCG @ 10], qrels, list(ir_measures.read_trec_run(str(ROOT / "runs" / f"{name}_test.txt"))))}
     assert all(abs(by_rank[0][q] - grid[(m, m)][0][q]) < 1e-9 for q in all_ids), f"{m}: diagonal differs from runs/{name}_test.txt"
     assert all(abs(by_score.get(q, 0.0) - grid[(m, m)][0][q]) < 1e-9 for q in all_ids), \
         f"{m}: runs/{name}_test.txt scores differently when read by its score column (ties?)"
-print("check: the 4 diagonal fusions reproduce runs/fuse_*_gu_B_E_test.txt, by rank column and by score column")
+print("check: the 4 diagonal fusions reproduce runs/fuse_*_gu_B_E_test.txt, by rank column and by score column"
+      if FIRST == "B" else "no saved A + E runs to check the diagonal against")
 
 
 def mean(scores, ids):
     return float(np.mean([scores[q] for q in ids]))
 
 
-lines = ["# Fusion grid: every B run with every E run (test split)", "",
+english_ref = per_query(read_run(ENGLISH_REF))[0]
+lines = [f"# Fusion grid: every {FIRST} run with every E run (test split)", "",
          "Generated by `scripts/fusion_grid.py`. Do not edit by hand.", "",
-         "B = Gujarati queries against the English statutes, E = Gujarati queries against the Gujarati statutes. "
-         "Each cell fuses one model's B run (column) with one model's E run (row) by Reciprocal Rank Fusion "
+         "B = Gujarati queries against the English statutes, A = the same queries translated back to English "
+         "(IndicTrans2 1B) against the English statutes, E = Gujarati queries against the Gujarati statutes. "
+         f"Each cell fuses one model's {FIRST} run (column) with one model's E run (row) by Reciprocal Rank Fusion "
          "(`1/(60+rank)` summed over the two lists, k=60 not tuned). **All 16 combinations are shown; nothing was picked "
-         "after seeing scores.** The diagonal (same model for B and E) is the earlier same-model fusion. "
+         f"after seeing scores.** The diagonal is the same model for {FIRST} and E"
+         + (", the earlier same-model fusion. " if FIRST == "B" else ". ") +
          "Gain = (fusion − better input) / better input on nDCG@10, where the better input is the higher-scoring of "
          "the two runs on that subset; p = paired randomisation test of the fusion against that input "
          f"({N_PERM:,} sign flips, seed {SEED}).", ""]
 names = list(MODELS)
 for subset, ids in SUBSETS.items():
     lines += [f"## {subset} ({len(ids)} queries)", "", "**Single runs** (nDCG@10 / R@10):", "",
-              "| Model | B (English statutes) | E (Gujarati statutes) |", "|---|---|---|"]
+              f"| Model | {FIRST} (English statutes) | E (Gujarati statutes) |", "|---|---|---|"]
     for m in names:
-        cells = [f"{mean(single[(m, k)][0], ids):.4f} / {mean(single[(m, k)][1], ids):.4f}" for k in ("B", "E")]
+        cells = [f"{mean(single[(m, k)][0], ids):.4f} / {mean(single[(m, k)][1], ids):.4f}" for k in ("B", "E")]  # "B" is the key of the first run, whichever FIRST is
         lines.append(f"| {m} | {cells[0]} | {cells[1]} |")
-    lines += ["", "**Fusion nDCG@10 / R@10** (rows = E model, columns = B model; diagonal = same model):", "",
-              "| E \\ B | " + " | ".join(names) + " |", "|---|" + "---|" * len(names)]
+    lines += ["", f"**Fusion nDCG@10 / R@10** (rows = E model, columns = {FIRST} model; diagonal = same model):", "",
+              f"| E \\ {FIRST} | " + " | ".join(names) + " |", "|---|" + "---|" * len(names)]
     for em in names:
         lines.append(f"| **{em}** | " + " | ".join(
             f"{mean(grid[(bm, em)][0], ids):.4f} / {mean(grid[(bm, em)][1], ids):.4f}" for bm in names) + " |")
@@ -137,8 +153,23 @@ for subset, ids in SUBSETS.items():
             row.append(f"{gain:+.1%} (p={fmt_p(p)})")
         rows.append((em, row))
     lines += ["", "**Gain over the better of the two inputs** (nDCG@10; positive = the fusion beats both inputs):", "",
-              "| E \\ B | " + " | ".join(names) + " |", "|---|" + "---|" * len(names)]
+              f"| E \\ {FIRST} | " + " | ".join(names) + " |", "|---|" + "---|" * len(names)]
     for em, row in rows:
+        lines.append(f"| **{em}** | " + " | ".join(row) + " |")
+    eng_rows = []
+    for em in names:
+        row = []
+        for bm in names:
+            fused = grid[(bm, em)][0]
+            gain = (mean(fused, ids) - mean(english_ref, ids)) / mean(english_ref, ids)
+            p = sign_flip_p(np.array([fused[q] - english_ref[q] for q in ids]))
+            row.append(f"{gain:+.1%} (p={fmt_p(p)})")
+        eng_rows.append((em, row))
+    lines += ["", f"**Fusion against English queries** (gte on the English queries, `{ENGLISH_REF}`: nDCG@10 "
+                  f"{mean(english_ref, ids):.4f} on this subset, a fixed reference: the best English run on all queries; positive = the fusion of Gujarati "
+                  "runs beats English queries):", "",
+              f"| E \\ {FIRST} | " + " | ".join(names) + " |", "|---|" + "---|" * len(names)]
+    for em, row in eng_rows:
         lines.append(f"| **{em}** | " + " | ".join(row) + " |")
     diag = [gains[(m, m)] for m in names]
     off = [gains[(b, e)] for b in names for e in names if b != e]

@@ -203,6 +203,7 @@ Local, no GPU, standard library only. Needs the B and E run files (`dense_*_gu_t
 python scripts/fuse.py                           # -> runs/fuse_*_test.txt (7 fused runs, top 100)
 python scripts/evaluate_gap.py --report fusion   # -> results/dense_fusion.md
 python scripts/fusion_grid.py                    # all 16 B x E fusions, in memory -> results/dense_fusion_grid.md (about 1 minute)
+python scripts/fusion_grid.py A                  # all 16 A x E fusions (back-translated queries) -> results/dense_fusion_grid_A.md
 ```
 To add a fusion, add a line to `FUSIONS` in `scripts/fuse.py` (output name → two input run names) and its label in
 `RUNS_FUSION` / `PAIRS_FUSION` in `scripts/evaluate_gap.py`.

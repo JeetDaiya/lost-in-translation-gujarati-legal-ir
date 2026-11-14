@@ -3,6 +3,15 @@
 Newest first. One entry per task: what changed, why, and how it was checked.
 
 ## 2026-11-14
+- **Fusion with A, and fusions tested against English.** `scripts/fusion_grid.py` takes an optional `A` argument: the same 4 × 4
+  grid with the back-translated runs (`dense_*_gu2en_1B`) instead of B → `results/dense_fusion_grid_A.md` (no saved A+E runs, so
+  no diagonal check; in-memory only). Both grids (A and B) now also test every cell against gte on English queries
+  (`dense_gte_en_masked_spacefix`, the best English run), which closes the earlier "not tested" gap. Result: **no B+E and no A+E
+  fusion beats English gte** (best nominal cells: family bge-m3 E + e5-large A +10.7% p≈0.08, B +4.7% p≈0.46; all +0.4% p≈0.89
+  at best). Where A+E beats both inputs, the A input is weak (bge-m3 E + e5-base A all +9.7% p≈0.0015) and the fusion is still below
+  A-gte. The earlier impression that the best fusion beat English came from comparing with the weaker English runs. Checked: the
+  B grid still reproduces the four saved diagonal runs (rank and score columns); the B tables are unchanged apart from the
+  new English table and header wording; tie order changes an A cell by 0.0010 on average, at most 0.0024.
 - **Notebook cells for the missing gte rows.** `notebooks/dense_colab_gu_statutes.ipynb`: `run_dense` now takes `queries_file`
   and `fix_spacing`; new cells 10 and 11 run gte-multilingual-base on English queries (`queries_test_masked.tsv`, `--fix-spacing`)
   → `dense_gte_en_masked_spacefix` (R) and on back-translated queries (`queries_test_gu2en.tsv`) → `dense_gte_gu2en_1B` (A), both

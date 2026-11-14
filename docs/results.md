@@ -211,8 +211,10 @@ seeing scores. nDCG@10; p = paired randomisation test against the better of the 
 - **Controls** (two models, one strategy; `fuse_gu_Bm3_Bgte`, `fuse_gu_Em3_Egte`): family 0.1937 (both B) and 0.2163 (both E) vs
   0.2207 for E-m3 + B1-gte; all 0.1845 / 0.1821 vs 0.1899. The B+E mix adds at most a small edge over mixing two models with one
   strategy (family vs both-E p≈0.57; all vs both-B p≈0.27, vs both-E p≈0.09), so the gain is mostly model diversity.
-- **Best fused cells vs English:** family bge-m3 E + e5-large B 0.2303; English runs score 0.2198 (e5-base), 0.2147 (e5-large),
-  0.2001 (bge-m3), 0.2200 (gte). On all, bge-m3 E + gte B 0.1899 vs English 0.1799 (bge-m3), 0.1740 (e5-base), but 0.1989 (gte, added 2026-11-14), which is higher. These differences were **not tested**. So the best fusion does not beat gte on English queries.
+- **Best fused cells vs English (tested 2026-11-14, against gte on English queries, the best English run):** no B+E fusion beats it.
+  The nearest cells: family bge-m3 E + e5-large B +4.7% (p≈0.46), bge-m3 E + gte B +0.3% (p≈0.95); all, bge-m3 E + gte B −4.5%
+  (p≈0.17), every other cell below it. The cells that looked ahead of English earlier were ahead of the weaker English runs
+  (e5-base, e5-large, bge-m3), not of gte. Full table: the "Fusion against English queries" part of `results/dense_fusion_grid.md`.
 - **Tie order matters a little.** RRF gives exact ties when ranks are mirrored (rank 17 in B and 1 in E vs rank 1 in B and 17 in E), and
   they are ordered by statute id. Ordering them the other way changes a cell's nDCG@10 by 0.0017 on average and up to 0.0049 (family),
   so differences smaller than that are not meaningful.
@@ -220,6 +222,23 @@ seeing scores. nDCG@10; p = paired randomisation test against the better of the 
   correction. (2) RRF constant 60 untuned, no weighted fusion. (3) The same-translator caveat of strategy E applies. (4) R@100 is not in
   these reports. (5) No dev-set confirmation; the grid removes the selection problem for the pair, not the question of how it does on new data.
 
+
+### Fusion of A and E (2026-11-14)
+Same 4 × 4 grid as above with the back-translated queries (A, English statutes) in place of B: `python scripts/fusion_grid.py A` →
+`results/dense_fusion_grid_A.md`. Nothing picked after the fact; each cell is also tested against gte on English queries.
+- **A fused with E does not beat the best A run.** The best single run on all queries is A-gte (0.2014); the best fusion is
+  bge-m3 E + gte A at 0.1997 (−0.8% vs its better input, p≈0.77). On family the best cell is bge-m3 E + e5-large A, 0.2435 vs
+  0.2294 for e5-large A (+6.1%, p≈0.14).
+- **Where a fusion does beat both inputs, the A input is weak:** bge-m3 E with e5-base A (all +9.7%, p≈0.0015; family +9.5%,
+  p≈0.048) and with e5-large A (all +8.0%, p≈0.009). Those cells beat bge-m3 E and the weak A run, but stay below A-gte.
+- **Against English queries (gte): no A+E fusion is significantly better on any subset.** Best cells: family bge-m3 E + e5-large A
+  +10.7% (p≈0.08); family_clean the same cell +14.4% (p≈0.023, one of 96 uncorrected tests, and on all queries it is −2.0%, p≈0.59,
+  so I do not trust it); all, bge-m3 E + gte A +0.4% (p≈0.89). Same-model fusions: −2.5% (family) and −5.0% (all) on average.
+- **Fusing with a weak run hurts again** (e5-base E with gte A: family −19.8%, p≈0.0003; all −19.4%, p<1e-5).
+- **Conclusion:** translate-the-query with gte (A-gte, no fusion) is as good as English queries and as good as any fusion we tried.
+  Fusion buys nothing once a strong model sees English text. Fusion is still the only thing that helped a weak B or A input.
+- Caveats as before: RRF untuned, 96 uncorrected tests per grid, tie order moves a cell by about 0.001 (A) / 0.0017 (B), and the
+  queries are machine-translated English.
 ## Dense retrieval (English queries, 2026-10-14)
 Encoded on Colab (Tesla T4, fp16) with `scripts/dense.py`: bge-m3 took 89 s and bge-large-en 43 s, including
 the model download (e5 time not recorded). nDCG@10 / R@100 per subset
