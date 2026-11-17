@@ -208,6 +208,21 @@ python scripts/fusion_grid.py A                  # all 16 A x E fusions (back-tr
 To add a fusion, add a line to `FUSIONS` in `scripts/fuse.py` (output name → two input run names) and its label in
 `RUNS_FUSION` / `PAIRS_FUSION` in `scripts/evaluate_gap.py`.
 
+### Hand-written Gujarati queries (H) against machine-translated ones (MT), 40 queries
+Local, then Colab, then local:
+```
+python scripts/make_hand_queries.py     # hand_trans_gu.tsv -> queries_hand_gu.tsv, hand_test_ids.txt (checks 40 rows, one header)
+```
+Colab, `notebooks/dense_colab_hand.ipynb` (about 12 short runs plus one translation of 40 queries): needs on Drive (`IT550_dense/`)
+`scripts/dense.py`, `scripts/text_norm.py`, `scripts/translate.py`, `data/queries_hand_gu.tsv`, `data/statute_texts.jsonl` and
+`data/statute_texts_gu.jsonl`. Run cell 1, restart, then the rest. It writes `queries_hand_gu2en.tsv` to `data/` on Drive and the
+12 runs `dense_{e5base,e5large,bgem3,gte}_hand_{gu,gu_gustat,gu2en_1B}_test.txt` (+ `_truncation.json`) to `runs/`.
+Copy those back into the project's `runs/` and `queries_hand_gu2en.tsv` into `data/processed/` (new files only), then:
+```
+python scripts/evaluate_hand.py         # -> results/dense_hand_queries.md (28 confirmatory comparisons + gte fusions, about 1 minute)
+```
+The comparisons and the correction were fixed in `decisions.md` (2026-11-17) before the runs.
+
 ### Dense, Gujarati queries against Gujarati statutes (strategy E)
 Colab, `notebooks/dense_colab_gu_statutes.ipynb`: bge-m3, e5-large and e5-base on `queries_test_gu.tsv` against
 `statute_texts_gu.jsonl`. On Drive (`IT550_dense/`) it needs `scripts/dense.py`, `data/queries_test_gu.tsv` and

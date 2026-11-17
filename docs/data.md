@@ -32,6 +32,9 @@ Labels look like `Section 498A of The Indian Penal Code, 1860` and match the key
 | `long_en_test_ids.txt` | one query ID per line: English test queries longer than 512 tokens for e5-large and/or bge-large-en (union of their `emb/<model>/truncated_en_test_ids.txt`, 79 and 62, 60 shared). Made with `sort -u` (see how_to_run.md) | 81 |
 | `leaky_test_ids.txt` | one query ID per line: test queries that mention one of their own gold section numbers (made by `scripts/flag_leaky.py`) | 67 (41 of them family) |
 | `handtrans_sample.tsv` | header + `query_id, topic, words, text`: 40 test queries picked at random (seed 42), stratified by family-law topic, for the team to translate into Gujarati by hand (made by `scripts/sample_handtrans.py`) | 40 |
+| `hand_trans_gu.tsv` | header `ID, Topic, Word_Count, Query`: the 40 hand-written Gujarati translations of those queries (written by the team; `Word_Count` = words of the Gujarati text, space-split). Cleaned 2026-11-17: a repeated header line was removed and `Word_Count` recomputed | 40 |
+| `queries_hand_gu.tsv` | `query_id, text` (same format as `queries_test_gu.tsv`), made from `hand_trans_gu.tsv` by `scripts/make_hand_queries.py` | 40 |
+| `hand_test_ids.txt` | one query ID per line: the 40 hand-translated test queries (36 are in the family subset) | 40 |
 
 ## Masked queries (`data/processed/`, made by `scripts/mask_pii.py`)
 `queries_{train,dev,test}_masked.tsv`: same rows, order and format as `queries_{split}.tsv`
