@@ -17,8 +17,8 @@ Newest first. One entry per task: what changed, why, and how it was checked.
   40 queries × 100). `python scripts/evaluate_hand.py` -> `results/dense_hand_queries.md`. Results in `results.md` ("Hand-written Gujarati queries"):
   hand-written is lower than machine-made in all 12 cells (average A −6.9%, B −17.6%, E −24.8%), but after Holm over the 28 pre-declared tests only one passes
   (e5-base B vs English, Holm 0.013); no H-vs-MT difference is proven. A stays the most robust strategy. A power estimate says about 95 (B), 70 (E) and 260 (A)
-  queries would be needed to prove the drops (minimums). `queries_hand_gu2en.tsv` (the Colab back-translation of the 40 hand-written queries) is not in
-  `data/processed/` yet: copy it from Drive `IT550_dense/data/` for reproducibility. The first translation attempt failed because IndicTrans2-1B is a gated
+  queries would be needed to prove the drops (minimums). `queries_hand_gu2en.tsv` (the Colab back-translation of the 40 hand-written queries) was copied into
+  `data/processed/` afterwards (40 rows, same IDs as `hand_test_ids.txt`). The first translation attempt failed because IndicTrans2-1B is a gated
   Hugging Face model (403, the account used had no access); the team sorted that out themselves and the A runs then completed.
 
 ## 2026-11-14

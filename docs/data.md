@@ -34,6 +34,7 @@ Labels look like `Section 498A of The Indian Penal Code, 1860` and match the key
 | `handtrans_sample.tsv` | header + `query_id, topic, words, text`: 40 test queries picked at random (seed 42), stratified by family-law topic, for the team to translate into Gujarati by hand (made by `scripts/sample_handtrans.py`) | 40 |
 | `hand_trans_gu.tsv` | header `ID, Topic, Word_Count, Query`: the 40 hand-written Gujarati translations of those queries (written by the team; `Word_Count` = words of the Gujarati text, space-split). Cleaned 2026-11-17: a repeated header line was removed and `Word_Count` recomputed | 40 |
 | `queries_hand_gu.tsv` | `query_id, text` (same format as `queries_test_gu.tsv`), made from `hand_trans_gu.tsv` by `scripts/make_hand_queries.py` | 40 |
+| `queries_hand_gu2en.tsv` | the hand-written Gujarati queries translated to English with IndicTrans2-1B (Colab, `dense_colab_hand.ipynb` cell 4), the input of the A runs `dense_*_hand_gu2en_1B` | `queries_hand_gu.tsv` | 40 |
 | `hand_test_ids.txt` | one query ID per line: the 40 hand-translated test queries (36 are in the family subset) | 40 |
 
 ## Masked queries (`data/processed/`, made by `scripts/mask_pii.py`)
