@@ -188,6 +188,43 @@ Then locally (needs the BM25 runs from the section above):
 python scripts/evaluate_gap.py --report dense     # -> results/dense_runs.md
 ```
 
+### Dense language gap, bge-m3 and e5-large
+Same as the section above, but with `notebooks/dense_colab_main_model.ipynb` (A2, B1 and the English reference for
+`BAAI/bge-m3` and `intfloat/multilingual-e5-large`; run files `dense_bgem3_*` and `dense_e5large_*`). It needs the same
+files on Drive. bge-m3 takes no prefixes and reads 8,192 tokens; e5-large uses the `query: ` / `passage: ` prefixes and 512.
+Then locally (needs the e5-base and BM25 runs from the sections above):
+```
+python scripts/evaluate_gap.py --report main      # -> results/dense_main_models.md
+```
+
+### Fusion of B and E (Reciprocal Rank Fusion)
+Local, no GPU, standard library only. Needs the B and E run files (`dense_*_gu_test.txt`, `dense_*_gu_gustat_test.txt`):
+```
+python scripts/fuse.py                           # -> runs/fuse_*_test.txt (7 fused runs, top 100)
+python scripts/evaluate_gap.py --report fusion   # -> results/dense_fusion.md
+python scripts/fusion_grid.py                    # all 16 B x E fusions, in memory -> results/dense_fusion_grid.md (about 1 minute)
+python scripts/fusion_grid.py A                  # all 16 A x E fusions (back-translated queries) -> results/dense_fusion_grid_A.md
+```
+To add a fusion, add a line to `FUSIONS` in `scripts/fuse.py` (output name → two input run names) and its label in
+`RUNS_FUSION` / `PAIRS_FUSION` in `scripts/evaluate_gap.py`.
+
+### Dense, Gujarati queries against Gujarati statutes (strategy E)
+Colab, `notebooks/dense_colab_gu_statutes.ipynb`: bge-m3, e5-large and e5-base on `queries_test_gu.tsv` against
+`statute_texts_gu.jsonl`. On Drive (`IT550_dense/`) it needs `scripts/dense.py`, `data/queries_test_gu.tsv` and
+`data/statute_texts_gu.jsonl` (both data files are in `data/processed/`). Run cell 1, restart, then the rest.
+Statute vectors are cached in `cache_gu/` (not `cache/`, which holds the English statutes). It also runs
+`Alibaba-NLP/gte-multilingual-base` (with `--trust-remote-code`, which runs code from the model repo): E, and the
+same Gujarati queries against the English statutes (needs `data/statute_texts.jsonl` on Drive). Its last two run
+cells (10, 11) give gte its missing R and A rows: `dense_gte_en_masked_spacefix` (English queries, `--fix-spacing`) and
+`dense_gte_gu2en_1B` (back-translated queries), both against the English statutes. They also need
+`scripts/text_norm.py`, `data/queries_test_masked.tsv` and `data/queries_test_gu2en.tsv` on Drive. Copy
+`runs/dense_*_gu_gustat_test.txt`, `runs/dense_gte_*_test.txt` and the matching `*_truncation.json` back into the
+project's `runs/` (new files only; do not overwrite the existing run files). Then locally (needs the runs of the
+sections above):
+```
+python scripts/evaluate_gap.py --report gustat    # -> results/dense_gu_statutes.md
+```
+
 ### Rocchio pseudo-relevance feedback on the dense models
 Needs dev query embeddings, made on Colab (statute embeddings are reused, so it takes about a minute per model).
 Upload the current `scripts/dense.py` to Drive first:
