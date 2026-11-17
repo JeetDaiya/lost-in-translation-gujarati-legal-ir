@@ -1,0 +1,28 @@
+{
+ "run_name": "dense_bgem3_hand_gu2en_1B",
+ "model": "BAAI/bge-m3",
+ "max_seq_length": 8192,
+ "queries_file": "/content/drive/MyDrive/IT550_dense/data/queries_hand_gu2en.tsv",
+ "fix_spacing": false,
+ "query_prefix": "",
+ "passage_prefix": "",
+ "depth": 100,
+ "queries": 40,
+ "queries_over_limit": 0,
+ "longest_query_tokens": 757,
+ "truncated_query_ids": [],
+ "statutes": 567,
+ "statutes_over_limit": 2,
+ "longest_statute_tokens": 40375,
+ "truncated_statute_ids": [
+  "S194",
+  "S204"
+ ],
+ "seconds_statutes": 0.0,
+ "seconds_queries": 1.0,
+ "gpu": "Tesla T4",
+ "versions": {
+  "sentence_transformers": "5.7.0",
+  "torch": "2.14.1+cu130"
+ }
+}
