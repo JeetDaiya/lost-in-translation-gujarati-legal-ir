@@ -286,6 +286,101 @@ The comparisons (28) and their Holm correction were fixed before the runs existe
 - **Caveats:** only 40 queries; the Gujarati was translated from English by team members, not written from scratch by someone describing their own problem; the A runs use
   IndicTrans2-1B (the same translator as the MT back-translation); e5 cuts 7 to 9 of the 40 queries at 512 tokens (bge-m3 and gte cut none).
 
+## ChromaDB and chunk aggregation (English queries, 2026-11-18)
+An experiment requested via "use a vector DB" (sir) and chunking; it changes none of the reported numbers above. Local only: the 2026-10-14 chunked English vectors
+(bge-m3, multilingual-e5-large, bge-large-en-v1.5, `data/processed/emb/`) were loaded into persistent ChromaDB collections (`scripts/vector_store.py`; each chunk is an entry with its
+statute ID as metadata), searched with all 836 English test queries and turned into statute rankings (best chunk per statute, top 100). Plan and rules were fixed in `decisions.md`
+before running. Reports: `results/chroma_equivalence.md`, `results/chunk_aggregation.md`.
+- **Equivalence.** Chroma vs exact numpy on the same unit-length vectors: top-10 order identical for all 836 queries in all three models (only deep near-ties differ).
+  Against the saved runs, the pre-declared setting (cosine) **passes** the 0.001 nDCG@10 criterion for bge-m3 and bge-large and **fails for e5-large on the family subset**
+  (0.2144 vs 0.2119, difference 0.0026; all queries 0.0005). The cause is scaling the slightly-off-unit fp16 vectors to unit length, not Chroma: numpy on the same unit vectors gives the same numbers.
+  A second collection added **after** seeing this (unscaled vectors, inner-product distance = the original dot product) matches the saved runs' nDCG@10 and R@10 to 4 decimals for all three.
+  Recomputing the dot product in numpy on a CPU differs from the saved GPU run in the deep top-100 order for 5 to 44 queries per model (the noise floor).
+- **Aggregation rules** (how a statute's chunk scores become one score; fixed in advance; Holm over the 6 primary comparisons, e5-large and bge-large, all 836 queries), nDCG@10:
+
+| Model | best chunk (baseline) | top-2 mean | mean of all chunks | RRF sum over chunks |
+|---|---|---|---|---|
+| e5-large (153 multi-chunk statutes) | 0.1700 | **0.1773** (+4.3%, Holm 0.026) | 0.1589 (−6.6%, Holm 0.026) | 0.0745 (−56.2%, Holm 6e-5) |
+| bge-large (144 multi-chunk statutes) | 0.1932 | **0.2108** (+9.1%, Holm 6e-5) | 0.1847 (−4.4%, Holm 0.15) | 0.0711 (−63.2%, Holm 6e-5) |
+| bge-m3 (2 multi-chunk statutes, control) | 0.1802 | 0.1811 | 0.1812 | 0.1474 |
+
+  **Top-2 mean beats best chunk** for both models and survives Holm (5 of the 6 primary comparisons are significant after correction; the exception is bge-large mean). This is
+  against what was expected before the run (best chunk is the standard choice). RRF over chunks is far worse: it adds up over chunks, so long statutes win by having many chunks.
+  The bge-m3 control barely moves, as it should with 2 multi-chunk statutes. On the family subset the direction is the same (exploratory, raw p).
+- **Hypothesis, not tested:** with the best-chunk rule a statute with many chunks has many chances to hit one high score, so top-2 may help by reducing that length bias, not because two matching chunks are stronger evidence.
+- **Caveats:** English queries only; vectors are the 2026-10-14 ones (chunk = the model's token limit, 128-token overlap); bge-large is English-only (not in the Gujarati pipeline); gte, our best model, has almost no multi-chunk
+  statutes at 8,192 tokens, so the rules cannot matter for it; no clean chunking-vs-no-chunking test (the November unchunked English runs also used masked queries and a spacing fix);
+  about 1,100 vectors, so no speed benefit to show.
+
+## Chunk study: cutting statutes into pieces, Gujarati pipeline (2026-11-18)
+Full tables: `results/chunk_study.md`. Plan and comparison families were fixed in `decisions.md` before the vectors existed. It changes none of the numbers above; it is an experiment.
+
+**What was tested, in plain words.** The computer turns each statute into a list of numbers and compares it with the query's numbers. A **chunk** is a small piece of a statute, with its own numbers
+(like comparing a question with each paragraph of a book instead of the whole chapter). Because one statute then has several scores, we need one score per statute. Two ways:
+**best** = the score of its best piece; **top-2** = the average of its two best pieces. We tried pieces of **128 tokens** (about 3 to 4 lines), **256 tokens** (about 7 to 8 lines) and
+"as long as the model allows" (**limit**, the old setting). All four models, strategies R, A, B and E, all 836 test queries. Vectors were made on Colab; the search ran locally through ChromaDB.
+
+**Sanity check.** For bge-m3 and gte at the limit, almost no statute is cut, so they must match the published runs. They do, to the fourth decimal (for example gte R 0.1984 vs 0.1989).
+
+**Three questions fixed in advance** (each corrected with Holm inside its own group; "significant" below means still below 0.05 after that correction):
+1. **Does cutting at the model limit help?** No. 0 of 16 comparisons are significant. e5-base moves +0.010 and e5-large -0.003, small and in both directions.
+2. **Does top-2 beat best on Gujarati queries?** Not shown. 0 of 6 significant. It helps slightly for Gujarati queries against English statutes (e5-large: A +0.005, B +0.001) and hurts slightly
+   for Gujarati statutes (E: -0.004 to -0.006). The earlier English gain does not carry over as a clear effect.
+3. **Does piece size matter?** 7 of 32 are significant, in two groups:
+   - **Small pieces (128) hurt the e5 models:** e5-base on A and B (-12% to -38%, all four significant) and e5-large on A with best (-13%). A 3-line piece has too little context, and the "best piece" is
+     often a lucky match that is not the right statute.
+   - **Medium pieces (256) help bge-m3 on B** (Gujarati queries, English statutes): best +12% (Holm 0.046), top-2 +18% (Holm 0.0006).
+   - Hints that are **not proven** after correction: bge-m3 at 256 is up on every strategy (+5% to +18%); e5-large at 256 with top-2 is up about +7% to +10%; gte gains nothing from plain chunking.
+
+**Extra findings (exploratory: they have their own correction and are not used for claims).**
+- **Top-2 is safer than best when pieces are small.** At 128 tokens top-2 is better than best in almost every cell (e5-base B +37%). Averaging two pieces stops one lucky piece from deciding the rank. At 256 the difference mostly disappears.
+- **Putting the Act name and title in front of every piece helps the most** (English statutes only; no title is available in the Gujarati statutes, so E was not tested). For gte it adds +0.026 to +0.038 nDCG@10 in all six comparisons
+  (for example R 0.188 -> 0.223, B 0.157 -> 0.190). It also helps e5-base, parts of bge-m3, and is mixed for e5-large. Why: cut the middle out of a statute and the piece forgets which Act it belongs to.
+  The statute text already starts with the section number and title ("13. Divorce. -"), so the prefix adds the Act name to every piece and the title to pieces 2 onward; we cannot separate the two.
+- Best numbers seen: gte with titled 128-token pieces, R 0.226, A 0.222, B 0.191, against its unchunked 0.199, 0.201 and 0.175. That comparison with the published runs was **not** pre-declared, so it is a lead, not a result (followed up in the prefix study below: not confirmed on dev).
+
+**What it means for the research question.** The language gap is still there however the statutes are cut: R about equal to A, both above B and E (bge-m3, 256 tokens, top-2: R 0.201, A 0.198, B 0.189, E 0.186).
+Chunking lifts all strategies about equally; it does not close the gap or change which strategy is best.
+
+**What is not proven / caveats.** Scores are low overall (0.13 to 0.23), so "+20%" is often only a few hundredths of nDCG@10. All 836 queries are shared by every cell, so the comparisons are not independent. The claim "chunking
+helps bge-m3" rests on one strategy (B). The Gujarati query files are in a different row order from the sorted IDs; rows are matched by ID, so this does not affect any number. Statutes are unchanged apart from the cutting.
+A few "limit" pieces are 1 token over the model limit (513 vs 512; 2 Gujarati bge-m3 pieces 8,193): the model cuts them, as in the old runs.
+
+## Prefix study: the statute's name and title on every piece (2026-11-18)
+Full tables: `results/prefix_study.md`. Plan, comparison families and the pass rule for the dev check were fixed in `decisions.md` before the vectors existed. It follows up the best lead of the chunk study above. It changes none of the numbers above.
+
+**The idea, in plain words.** When a statute is cut into small pieces (128 tokens), a piece from the middle no longer says which Act it comes from, so it can be confused with a piece of another Act (like a page torn out of a book that has lost its cover).
+The fix tested: write a label at the top of every piece. **Name** = "Section 13 of The Hindu Marriage Act, 1955"; **title** = "Divorce"; **both** = the two together. For the Gujarati statutes the label is the Act name in Gujarati + "ની કલમ" (section) + the Gujarati title.
+The label is machine-translated (IndicTrans2-1B); after translation we found meaning errors in 7 of the 77 Act names (for example "maintenance" rendered as "upkeep", "stamp" as "postage stamp") and corrected those by hand, with wording suggested by Claude. The 567 titles and the statute texts themselves were **not** corrected.
+All four models, strategies R, A, B (English statutes) and E (Gujarati statutes), 836 test queries; the dev check uses the 826 dev queries (gte only).
+
+**Question 1 (F4, 24 comparisons, test queries): which part of the label helps?** 13 of 24 are significant after correction, and it **depends on the model**:
+- **e5-base and e5-large: the name helps** a lot (e5-base +19% to +45%), the title little.
+- **bge-m3: the title helps** (+11% to +14% on R, A, B, all significant); the name does nothing (B even -4%).
+- **gte: both help** (name +9% to +10%, title +8% to +14%), and both together are better than the name alone on all three strategies (exploratory).
+Before the run we guessed "the name matters at least as much as the title". That was right for e5, wrong for bge-m3, and about even for gte. So "the title is what helps" is not a safe claim. Why the models differ was not tested.
+
+**Question 2 (F5, 3 comparisons): does it hold on queries we did not look at when choosing the prefix?** The 826 dev queries, gte, full label vs the whole statute. **Pass rule (fixed in advance): proven only if all three are positive and significant after correction. Result: NOT CONFIRMED.**
+
+| Strategy | Whole statute | Full label | Change | After correction (Holm) |
+|---|---|---|---|---|
+| R | 0.2109 | 0.2257 | +7.0% | 0.056 |
+| A | 0.2041 | 0.2184 | +7.0% | 0.056 |
+| B | 0.1759 | 0.1837 | +4.4% | 0.24 |
+
+All three point the same way, but the gain is about half of what the test queries showed (+9% to +12%), and none is below 0.05. We keep that verdict. The likely reason for the shrinking is that the prefix was picked **after looking at the test results**,
+among many options (piece sizes, rules, label versions, models), so its test gain is partly luck. The models themselves were never trained on our queries; "fresh" only means that the choice was not guided by these queries.
+Also on dev (exploratory): the label against **no label at the same piece size** is strongly positive (+16%, +14%, +13%, all significant). So the label mostly **repairs the damage of cutting**; its gain over keeping the statute whole is small and not proven.
+
+**Question 3 (F6, 4 comparisons, test): does the Gujarati label help the Gujarati statutes (E)?** All four models improve: e5-base +11%, e5-large +19%, bge-m3 +6%, gte +16%. **Two are significant** after correction (e5-large, gte); e5-base and bge-m3 are close (0.069).
+
+**What it means for the research question.** The language gap is still there. Best setup (gte, full label, 128-token pieces): R 0.223, A 0.223, B 0.190, E 0.176, against 0.199, 0.201, 0.175, 0.160 unchunked. R and A stay equal, B and E stay lower,
+and the relative drop from R to B is not smaller than before (about 15% vs 12%; R to E about 21% vs 20%).
+
+**Not proven / caveats.** The F5 verdict above. The remaining 74 comparisons are exploratory (own correction, no claims). e5-base with the label is still below its unchunked score on R, A, B (-4% to -10%, none significant).
+The dev check covers gte only; the label arms were not split for the Gujarati statutes. The Gujarati label is machine-translated (7 names hand-fixed, titles not), so F6 measures that label, not a perfect one. Scores are low overall (0.13 to 0.23).
+All queries are shared by every cell, so the comparisons are not independent.
+
 ## Dense retrieval (English queries, 2026-10-14)
 Encoded on Colab (Tesla T4, fp16) with `scripts/dense.py`: bge-m3 took 89 s and bge-large-en 43 s, including
 the model download (e5 time not recorded). nDCG@10 / R@100 per subset
@@ -366,5 +461,7 @@ two-sided; p < 0.05 = probably not chance):
   to each other. The gap is the difference.
 - The hand-written test (40 queries) is the check on the biggest weakness of the benchmark (Gujarati made by machine from English):
   report it next to the MT numbers, with the Holm result and the "40 queries" limit stated (see the 2026-11-17 section).
+- Vector DB (sir's request): ChromaDB holds the chunk vectors and reproduces the numpy rankings (top 10 identical against exact search); report it as the retrieval layer, with the cosine-scaling caveat
+  and the aggregation finding (top-2 mean beats best chunk, English only; see the 2026-11-18 section).
 - Always report the clean and leaky subsets too (`leaky_test_ids.txt`, 8% of test). The leak may
   matter more for Gujarati queries, because numbers survive translation even when words don't.
