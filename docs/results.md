@@ -257,6 +257,35 @@ statutes 10 of 24 (42), fusion report 15 of 29 (60), dense (e5-base) 19 of 23 (3
   numbers are consistent in direction but too few queries to be proven on their own. Treat "translating the statutes helps bge-m3"
   and every fusion gain as **unproven**.
 
+## Hand-written Gujarati queries (H) against machine-translated ones (MT, 2026-11-17)
+The team hand-translated 40 test queries (36 in the family subset) into Gujarati. Same four models and strategies as above, run on these 40
+queries only (`results/dense_hand_queries.md`, made by `scripts/evaluate_hand.py`; runs `runs/dense_*_hand_*`). MT = the machine-translated versions of
+the same 40 queries (cut from the existing runs), R = English. nDCG@10, mean over the 40 queries:
+
+| Model | R (English) | A MT / H | B MT / H | E MT / H |
+|---|---|---|---|---|
+| e5-base | 0.2269 | 0.2012 / 0.1919 | 0.1643 / 0.1153 | 0.1833 / 0.1264 |
+| e5-large | 0.1763 | 0.1980 / 0.1778 | 0.1907 / 0.1672 | 0.1711 / 0.1181 |
+| bge-m3 | 0.2322 | 0.2077 / 0.2013 | 0.2100 / 0.1942 | 0.2364 / 0.1876 |
+| gte | 0.1970 | 0.2042 / 0.1846 | 0.2156 / 0.1710 | 0.1913 / 0.1597 |
+
+The comparisons (28) and their Holm correction were fixed before the runs existed (`decisions.md`, 2026-11-17): H vs MT (12), H vs R (12), A vs B on H (4).
+- **Hand-written is lower than machine-made in all 12 cells**, but the size depends on the strategy: on average **A −6.9%, B −17.6%, E −24.8%** (relative to MT).
+  A (translate the query to English first) is the most robust; B and E, where the model reads the Gujarati directly, lose most (3 of 4 models; for gte E lost less than B).
+  gte with A on hand-written queries is 0.1846 against 0.1970 for English (−6.3%, raw p = 0.46).
+- **Almost nothing is proven.** After Holm over the 28 tests, **one** passes: e5-base B on H is worse than English (−49.2%, raw p = 0.00047, Holm 0.013).
+  **None of the 12 H-vs-MT differences survives** (smallest raw p 0.0098, e5-large E, Holm 0.25). "12 of 12 lower" is not 12 independent pieces of evidence,
+  since all cells use the same 40 queries. State it as: lower in every cell, but with 40 queries no single drop is shown to be real.
+  A beats B on H for all four models in direction (not significant; e5-base +66.5%, raw p = 0.008, Holm 0.22).
+- **Reading (a hypothesis, not tested):** the machine-translated queries and statutes share a translator's style, which may have flattered E (and B) on MT;
+  hand-written Gujarati (natural spelling, transliterated English words such as ફાધર, ડિવોર્સ) breaks that match. This supports the earlier same-translator caveat.
+- **Fusions with gte (exploratory, 14):** none beats gte on English (nDCG@10 0.1970), none is significant; the same fusions score higher on MT than on H.
+- **How many queries would settle it?** A rough power estimate from these 40 queries (average of the 4 models per query, 3 tests, 80% power):
+  about 95 queries for B, 70 for E and 260 for A. These use the observed drops, which a small sample tends to exaggerate, so they are minimums.
+  Single model-and-strategy cells would need hundreds to thousands. For A the useful statement is the size of the loss with an interval, not a proof of "no difference".
+- **Caveats:** only 40 queries; the Gujarati was translated from English by team members, not written from scratch by someone describing their own problem; the A runs use
+  IndicTrans2-1B (the same translator as the MT back-translation); e5 cuts 7 to 9 of the 40 queries at 512 tokens (bge-m3 and gte cut none).
+
 ## Dense retrieval (English queries, 2026-10-14)
 Encoded on Colab (Tesla T4, fp16) with `scripts/dense.py`: bge-m3 took 89 s and bge-large-en 43 s, including
 the model download (e5 time not recorded). nDCG@10 / R@100 per subset
@@ -335,5 +364,7 @@ two-sided; p < 0.05 = probably not chance):
 ## Notes for the report
 - For the language-gap question, put English and Gujarati rows of the same method next
   to each other. The gap is the difference.
+- The hand-written test (40 queries) is the check on the biggest weakness of the benchmark (Gujarati made by machine from English):
+  report it next to the MT numbers, with the Holm result and the "40 queries" limit stated (see the 2026-11-17 section).
 - Always report the clean and leaky subsets too (`leaky_test_ids.txt`, 8% of test). The leak may
   matter more for Gujarati queries, because numbers survive translation even when words don't.

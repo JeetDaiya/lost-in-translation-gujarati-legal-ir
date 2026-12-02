@@ -2,6 +2,25 @@
 
 Newest first. One entry per task: what changed, why, and how it was checked.
 
+## 2026-11-17
+- **Hand-written Gujarati set cleaned and prepared.** `data/processed/hand_trans_gu.tsv` (the team's 40 hand translations):
+  removed a repeated header line (old line 22) and recomputed `Word_Count` from the Gujarati text (it held the English counts); the
+  IDs, topics and Gujarati text are unchanged. Checked: 40 distinct IDs, same IDs/topics as `handtrans_sample.tsv`, all Gujarati script,
+  none empty. Checked the masking question: the sample's English text is the raw text, but raw = masked for all 40 (only 20 of the 836
+  test queries differ), so the hand and machine versions translate the same English.
+- **New:** `scripts/make_hand_queries.py` (-> `queries_hand_gu.tsv`, `hand_test_ids.txt`, with checks), `notebooks/dense_colab_hand.ipynb`
+  (translate to English with IndicTrans2-1B, then 12 runs: 4 models × A, B, E), `scripts/evaluate_hand.py` (28 confirmatory comparisons,
+  Holm over the 28, plus 14 exploratory gte fusions; writes `results/dense_hand_queries.md`). The comparison list was fixed in
+  `decisions.md` before any H run existed. Checked `evaluate_hand.py` on temporary dummy runs (built from existing runs, deleted
+  afterwards): it runs end to end, identical inputs give change 0, p = 1 and the same fusion on both sides.
+- **Hand-written runs done and evaluated** (the team ran `dense_colab_hand.ipynb` on Colab and copied the 12 runs `runs/dense_*_hand_*` back; each has 4,000 lines =
+  40 queries × 100). `python scripts/evaluate_hand.py` -> `results/dense_hand_queries.md`. Results in `results.md` ("Hand-written Gujarati queries"):
+  hand-written is lower than machine-made in all 12 cells (average A −6.9%, B −17.6%, E −24.8%), but after Holm over the 28 pre-declared tests only one passes
+  (e5-base B vs English, Holm 0.013); no H-vs-MT difference is proven. A stays the most robust strategy. A power estimate says about 95 (B), 70 (E) and 260 (A)
+  queries would be needed to prove the drops (minimums). `queries_hand_gu2en.tsv` (the Colab back-translation of the 40 hand-written queries) was copied into
+  `data/processed/` afterwards (40 rows, same IDs as `hand_test_ids.txt`). The first translation attempt failed because IndicTrans2-1B is a gated
+  Hugging Face model (403, the account used had no access); the team sorted that out themselves and the A runs then completed.
+
 ## 2026-11-14
 - **Holm correction added.** New `scripts/holm.py` (`holm_adjust`, self-test with the glossary example). Every report in
   `evaluate_gap.py` gets a `p (Holm)` column (adjusted over all comparisons in the report × 3 subsets), and both fusion grids print
