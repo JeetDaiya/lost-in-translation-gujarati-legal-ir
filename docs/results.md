@@ -381,6 +381,37 @@ and the relative drop from R to B is not smaller than before (about 15% vs 12%; 
 The dev check covers gte only; the label arms were not split for the Gujarati statutes. The Gujarati label is machine-translated (7 names hand-fixed, titles not), so F6 measures that label, not a perfect one. Scores are low overall (0.13 to 0.23).
 All queries are shared by every cell, so the comparisons are not independent.
 
+## Re-ranker study: bge-reranker-v2-m3, zero-shot (2026-11-19)
+Full tables: `results/rerank_study.md` (the re-ranker alone) and `results/rerank_fusion.md` (mixing it with the first stage). Plan, comparison families and the pass rule were fixed in `decisions.md` before any score existed. Input lengths: `results/reranker_lengths.md`. It changes none of the numbers above.
+
+**The idea, in plain words.** The first stage (gte, 128-token pieces with the label) is fast but rough: it compares one query vector with many statute vectors. A **re-ranker** is slower and, in theory, more careful: it reads the query and one statute **together** and gives one relevance score. It only reorders the first stage's top 100 statutes for each query (like a second reader who takes the shortlist and sorts it again). So it cannot find a statute the first stage missed (R@100 is the ceiling, 0.65 to 0.69), but it can move the right one up, or down. Nothing was trained: the model `BAAI/bge-reranker-v2-m3` was used as it comes, on a Colab T4, about 35 minutes per set of 836 queries x 100 statutes.
+The pair it read: the whole query (never chunked), the statute's Act name and title, and the first 512 tokens of the statute text; at most 2,048 tokens. R and A use English statutes, B English statutes with Gujarati queries, E Gujarati (machine-translated) statutes with the Gujarati header.
+
+**Question 1 (F7, 4 comparisons, test queries): does re-ranking help?** **No, it makes every strategy worse**, and each loss is significant after correction (Holm):
+
+| Strategy | First stage | Re-ranked | Change | After correction (Holm) |
+|---|---|---|---|---|
+| R: English queries | 0.2228 | 0.1984 | -11.0% | 0.012 |
+| A: back-translated queries | 0.2225 | 0.2049 | -7.9% | 0.049 |
+| B: Gujarati queries, English statutes | 0.1903 | 0.1482 | -22.1% | 0.00004 |
+| E: Gujarati queries, Gujarati statutes | 0.1756 | 0.1500 | -14.6% | 0.005 |
+
+R@10 falls too (R 0.335 to 0.303, B 0.290 to 0.235). The same loss shows on the family-law subset (-20% to -25%, all four significant).
+
+**Question 2 (F8, 3 comparisons): does it hold on the 826 dev queries?** The rule fixed in advance asked for "all positive and significant". The result is the opposite: R -19%, A -16%, B -25%, all three significantly worse. **Verdict by the rule: NOT CONFIRMED (0 of 3 positive).** In plain words, the loss is not a fluke of the test queries.
+
+**Question 3 (exploratory): did the language gap shrink?** No. The loss from R to B was 14.6% before and 25.3% after re-ranking; R to E 21.2% before and 24.4% after. A stays equal to R (0.2049 against 0.1984). Zero-shot, the re-ranker is worse at Gujarati than at English, not better.
+
+**Why? We did not test it.** Our guesses: the model was trained on web-style question and passage pairs, our queries are long stories told by laypeople, the statutes are formal legal text and the labels come from lawyers' answers (noisy). The scores are not broken: no NaN, a sensible range, the order only partly agrees with the first stage, and the first-stage numbers are reproduced exactly. Not checked: fp16 against fp32 on the same pairs, and other re-rankers.
+
+**Follow-up (F9, exploratory, decided after seeing F7 and F8): mixing the re-ranker with the first stage.** Its scores still carry something the first stage does not, so we tried two mixes, using only the saved scores:
+- **Blend** (z-score both lists per query, `0.6 x first stage + 0.4 x re-ranker`): the weight 0.4 was chosen on the **dev** queries only (best mean nDCG@10; the curve rises from 0.2093 at weight 0 to 0.2252 at 0.4 and falls to 0.1684 with the re-ranker alone) and applied **once** to test. Test: R 0.2228 to 0.2409 (+8.1%), A 0.2225 to 0.2417 (+8.6%), B 0.1903 to 0.2030 (+6.6%), E 0.1756 to 0.1913 (+9.0%). **All four are significant after Holm** (8 comparisons together: 0.0001, 0.00008, 0.008, 0.002).
+- **RRF** (k = 60, no parameter, the same fusion as strategy C): smaller gains, +7.7% (R) and +7.3% (A) significant (Holm 0.024), B +4.9% and E +6.8% not significant (0.12, 0.086). On dev, RRF gave R 0.2258 (first stage 0.2257, no gain), A 0.2205 (0.2184), B 0.1925 (0.1837).
+
+So a re-ranker that is clearly worse **alone** helps when mixed in at a 40% weight: each ranking gets some queries right that the other gets wrong. The gain is about +0.013 to +0.019 nDCG@10. **The language gap does not shrink**: after the blend R is 0.2409, B 0.2030 (15.7% below R, was 14.6%), E 0.1913 (20.6% below, was 21.2%).
+
+**Not proven / caveats.** F9 was chosen after seeing F7 and F8, so it is a lead, not a verified result; the weight comes from dev, which has the same kind of queries as test, and the dev curve is in-sample for that weight. One re-ranker, one first stage (gte), one setting (512 tokens of statute text, fp16). Gujarati queries, statutes and headers are machine-translated (7 Act names hand-corrected). The 836 queries are shared across cells, so the comparisons are not independent. Scores are low overall (0.14 to 0.24).
+
 ## Dense retrieval (English queries, 2026-10-14)
 Encoded on Colab (Tesla T4, fp16) with `scripts/dense.py`: bge-m3 took 89 s and bge-large-en 43 s, including
 the model download (e5 time not recorded). nDCG@10 / R@100 per subset

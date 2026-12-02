@@ -228,6 +228,19 @@ Plan and comparison families: `decisions.md`, 2026-11-18 ("Prefix study"). Steps
 4. **Local:** copy `IT550_dense/enc/` over `data/processed/enc/`, then `python scripts/prefix_study.py` -> `results/prefix_study.md` (about 10 to 15 minutes; rebuilds the Chroma collections).
    `--models`, `--enc-dir`, `--out` exist for testing; the plumbing was tested on a synthetic tree (gte only, random dev vectors), not committed.
 
+### Re-ranker study (bge-reranker-v2-m3 on the gte top 100, zero-shot)
+Plan and comparison families: `decisions.md`, 2026-11-19 ("Re-ranker study"). Steps:
+1. **Local:** `python scripts/rerank_candidates.py` (about 1 minute; needs `data/processed/enc/gte/` and the project environment) -> `data/processed/rerank/` (git-ignored):
+   the statute texts with their headers and the first-stage top 100 for test R, A, B, E and dev R, A, B. It prints the first-stage nDCG@10 of every set; they must equal the gte c128t numbers in
+   `results/prefix_study.md` (test 0.2228, 0.2225, 0.1903, 0.1756; dev 0.2257, 0.2184, 0.1837).
+2. **Colab:** `notebooks/rerank_colab.ipynb`. Upload to Drive `IT550_dense/`: `scripts/rerank_bge.py` and the whole `data/processed/rerank/` folder as `rerank/`. Run cell 1, restart, cells 2 and 3 (speed test on
+   20 queries; it prints a rough time for the full run), then cell 4 (the seven sets; finished sets are skipped, so re-run it after a disconnect). Output: `rerank_out/scores_<set>.npz`.
+3. **Local:** copy the `scores_*.npz` files into `data/processed/rerank/`, then `python scripts/rerank_study.py` -> `results/rerank_study.md` (paired tests with a Holm per family, the F8 verdict, the language gap).
+   `--dir` and `--out` change the input folder and the report. The pair building, batching and the whole analysis were tested locally with a stub model and made-up scores (an identity score file gives
+   exactly the first-stage numbers). The Drive download puts the scores in a `rerank_out/` subfolder: copy the seven `scores_<set>.npz` files (not the `_n20` speed-test files) one level up, next to `cands_*.jsonl`.
+4. **Local, follow-up F9:** `python scripts/rerank_fusion.py` (about 1 minute, reads the same folder) -> `results/rerank_fusion.md`: mixes the first-stage and re-ranker scores (RRF with k = 60, and a blend whose weight is chosen
+   on the dev queries only) and compares both with the first stage on test. Plan: `decisions.md`, 2026-11-19 ("outcome, and a follow-up fusion (F9)").
+
 ### ChromaDB and chunk aggregation (local, English, 2026-10-14 vectors)
 Needs `chromadb` (version 1.5.9 was used: `../venv/bin/pip install chromadb`), `ir_measures`, `numpy`; no GPU.
 ```
