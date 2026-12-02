@@ -208,6 +208,35 @@ python scripts/fusion_grid.py A                  # all 16 A x E fusions (back-tr
 To add a fusion, add a line to `FUSIONS` in `scripts/fuse.py` (output name → two input run names) and its label in
 `RUNS_FUSION` / `PAIRS_FUSION` in `scripts/evaluate_gap.py`.
 
+### Chunk study on the Gujarati pipeline (Colab encodes, local scoring through ChromaDB)
+Plan and comparison families: `decisions.md`, 2026-11-18 ("Chunk study on the Gujarati pipeline"). Two steps:
+1. **Colab**, `notebooks/encode_chunks_colab.ipynb` (runs `scripts/encode_chunks.py`; encodes only, nothing is scored). On Drive (`IT550_dense/`) it needs
+   `scripts/encode_chunks.py`, `scripts/dense.py` (the version whose `chunk_text` takes an `overlap` argument), `scripts/text_norm.py` and in `data/`: `statute_texts.jsonl`,
+   `statute_texts_gu.jsonl`, `statutes.tsv`, `queries_test_masked.tsv`, `queries_test_gu.tsv`, `queries_test_gu2en.tsv`. Run cell 1, restart, then the rest (one cell per model: gte, bge-m3, e5-large, e5-base).
+   It writes `IT550_dense/enc/<model>/` (chunk and query vectors, `info.json`); each file is skipped if it exists, so re-run a cell after a disconnect. Copy the whole `enc/` folder to `data/processed/enc/` (git-ignored; large).
+2. **Local**, after copying: `python scripts/chunk_study.py` -> `results/chunk_study.md` (builds one ChromaDB collection per model, corpus and configuration, searches them, runs the paired tests with a Holm per family).
+   `--enc-dir` and `--out` change the input folder and the report. The plumbing was tested on synthetic random vectors (not committed).
+
+### Prefix study (name/title in front of every piece; dev replication; Gujarati headers)
+Plan and comparison families: `decisions.md`, 2026-11-18 ("Prefix study"). Steps:
+1. **Local:** `python scripts/make_headers.py en` -> `data/processed/statute_headers_en.jsonl` (77 Act names + 567 titles to translate).
+2. **Colab:** `notebooks/prefix_study_colab.ipynb`. Upload to Drive `IT550_dense/`: `scripts/translate.py`, the new `scripts/encode_chunks.py`, `data/statute_headers_en.jsonl`,
+   `data/queries_dev_masked.tsv`, `data/queries_dev_gu.tsv`, `data/queries_dev_gu2en.tsv` (the other files are already there from the chunk study). Part 1 translates the headers;
+   part 2 encodes the English arms (c128n, c128h) and the dev queries for gte; part 3 (after step 3) encodes the Gujarati statutes with the Gujarati prefix.
+3. **Local, between parts 1 and 3:** copy `statute_headers_gu.jsonl` from Drive to `data/processed/`, run `python scripts/make_headers.py gu`, read the 77 Act names it prints and correct any bad
+   one in the jsonl (edit the `text` of the `A..` record and run it again), then upload `data/processed/statute_prefix_gu.tsv` to Drive `IT550_dense/data/`.
+4. **Local:** copy `IT550_dense/enc/` over `data/processed/enc/`, then `python scripts/prefix_study.py` -> `results/prefix_study.md` (about 10 to 15 minutes; rebuilds the Chroma collections).
+   `--models`, `--enc-dir`, `--out` exist for testing; the plumbing was tested on a synthetic tree (gte only, random dev vectors), not committed.
+
+### ChromaDB and chunk aggregation (local, English, 2026-10-14 vectors)
+Needs `chromadb` (version 1.5.9 was used: `../venv/bin/pip install chromadb`), `ir_measures`, `numpy`; no GPU.
+```
+python scripts/vector_store.py          # build the Chroma collections in data/processed/chroma/ (git-ignored; about 3 s)
+python scripts/chroma_equivalence.py    # -> results/chroma_equivalence.md and runs/chroma_*_en_test.txt (about 45 s; the runs are git-ignored)
+python scripts/chunk_aggregation.py     # -> results/chunk_aggregation.md (about 35 s)
+```
+Run `vector_store.py` first; the other two read the collections. Re-running rebuilds everything with identical results.
+
 ### Hand-written Gujarati queries (H) against machine-translated ones (MT), 40 queries
 Local, then Colab, then local:
 ```

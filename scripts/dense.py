@@ -64,8 +64,8 @@ def file_hash(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
 
-def chunk_text(text, tokenizer, budget):
-    """Split text into windows of at most `budget` tokens, OVERLAP tokens apart.
+def chunk_text(text, tokenizer, budget, overlap=OVERLAP):
+    """Split text into windows of at most `budget` tokens, `overlap` tokens apart (default OVERLAP).
     Returns (start_char, end_char) spans of the original text, so chunks keep its exact wording."""
     offsets = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True,
                         verbose=False)["offset_mapping"]
@@ -78,7 +78,7 @@ def chunk_text(text, tokenizer, budget):
         spans.append((offsets[start][0], offsets[end - 1][1]))
         if end == n:
             return spans
-        start += budget - OVERLAP
+        start += budget - overlap
 
 
 def top_k_per_query(query_emb, chunk_emb, chunk_statute_ids, k):

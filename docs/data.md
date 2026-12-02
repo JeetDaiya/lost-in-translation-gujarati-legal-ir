@@ -114,6 +114,12 @@ All 567 statutes translated English → Gujarati in full with the same model and
   for Succession Act 213). `scripts/fix_statute_numbers.py` copies the number from the English, so
   re-run it after any re-translation. The rest of the text is not corrected.
 
+## Statute headers for the prefix study (`statute_headers_*.jsonl`, `statute_prefix_gu.tsv`)
+Made by `scripts/make_headers.py` (2026-11-18). `statute_headers_en.jsonl`: 644 records `{"statute_id", "text"}`: the 77 Act names (ids `A01`..`A77`) and the 567 section titles
+(ids `S..`) from `statutes.tsv`, with the trailing dash / colon / full stop removed; it is the input of the Gujarati translation. `statute_headers_gu.jsonl`: the same ids, translated
+English → Gujarati with IndicTrans2-1B on Colab (`notebooks/prefix_study_colab.ipynb`); machine-translated; 7 of the 77 Act names had a wrong meaning and are corrected by hand in `scripts/make_headers.py` (`CORRECTIONS`), the titles are not corrected. `statute_prefix_gu.tsv`: per statute
+`"<Act in Gujarati> ની કલમ <N>. <title in Gujarati>"` (કલમ = section), the text put in front of every piece in the Gujarati c128t configuration. Nothing existing is changed.
+
 **Reported by Nisarg, not in the repo** (no file found on 2026-10-29): Gujarati/English translations
 of a family dev and family train subset (these would need `family_dev_ids.txt` and `family_train_ids.txt`, which
 don't exist). He also called the back-translation files `queries_test_gu2en_1B.tsv` / `_200M.tsv`;

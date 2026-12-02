@@ -7,6 +7,12 @@ venv/
 # Rebuilt from scratch by scripts/bm25_en.py on every run
 data/processed/bm25_en_index/
 
+# Rebuilt by scripts/vector_store.py (ChromaDB collections)
+data/processed/chroma/
+runs/chroma_*_en_test.txt
+# Chunk and query vectors from Colab (scripts/encode_chunks.py); large, regenerated
+data/processed/enc/
+
 # Personal / scratch
 .claude/settings.local.json
 temp.py
