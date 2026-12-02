@@ -38,5 +38,9 @@ models/
 data/processed/enc_ft_all/
 data/processed/enc_dev_all/
 data/processed/*.zip
+
+# Fine-tuned re-ranker (scripts/rerank_ft_candidates.py, notebooks/rerank_ft_kaggle.ipynb): candidates and Kaggle scores; rebuildable
+data/processed/rerank_ft/
+data/processed/rerank_ft_out/
 data/processed/enc_dev_all_gu/
 data/processed/enc_ft_all_gu/
