@@ -27,7 +27,8 @@ queries_dev_gu.tsv, queries_dev_gu2en.tsv, and scripts/text_norm.py and scripts/
 
 Usage (Colab):  python scripts/encode_chunks.py --model gte --data-dir <folder with the data files> --out-dir <output folder>
   --model: one or more of e5base e5large bgem3 gte.  Optional: --configs limit c128 c256 c128t c128n c128h   --corpora en gu
-  --queries en gu gu2en dev_en dev_gu dev_gu2en  (default: the three test sets)
+  --queries en gu gu2en dev_en dev_gu dev_gu2en hand_gu hand_gu2en  (default: the three test sets; hand_* = the 40 hand-written test queries)
+  --model-path FOLDER --tag NAME   encode with a fine-tuned model instead (no prefixes, trust_remote_code; the tag must be unique per model)
 """
 import argparse
 import json
@@ -48,7 +49,8 @@ MODELS = {  # tag -> (Hugging Face name, query prefix, passage prefix, trust_rem
 CORPORA = {"en": "statute_texts.jsonl", "gu": "statute_texts_gu.jsonl"}
 QUERY_SETS = {"en": ("queries_test_masked.tsv", True, 836), "gu": ("queries_test_gu.tsv", False, 836),
               "gu2en": ("queries_test_gu2en.tsv", False, 836), "dev_en": ("queries_dev_masked.tsv", True, 826),
-              "dev_gu": ("queries_dev_gu.tsv", False, 826), "dev_gu2en": ("queries_dev_gu2en.tsv", False, 826)}  # name -> (file, spacing fix, rows)
+              "dev_gu": ("queries_dev_gu.tsv", False, 826), "dev_gu2en": ("queries_dev_gu2en.tsv", False, 826),
+              "hand_gu": ("queries_hand_gu.tsv", False, 40), "hand_gu2en": ("queries_hand_gu2en.tsv", False, 40)}  # name -> (file, spacing fix, rows)
 CONFIGS = {"limit": None, "c128": 128, "c256": 256, "c128t": 128, "c128n": 128, "c128h": 128}  # chunk size in text tokens; None = the model's limit
 TITLE_CONFIGS = {"c128t", "c128n", "c128h"}  # a header goes in front of every chunk
 GU_PREFIX = "statute_prefix_gu.tsv"
@@ -70,13 +72,22 @@ def headers(data_dir, corpus, cfg):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--model", nargs="+", required=True, choices=list(MODELS))
+    ap.add_argument("--model", nargs="+", default=[], choices=list(MODELS))
+    ap.add_argument("--model-path", type=Path, help="a fine-tuned model folder (scripts/finetune_embed.py); needs --tag, no prefixes, trust_remote_code")
+    ap.add_argument("--tag", help="output folder name for --model-path, unique per model (e.g. D-EN_s42_e3); the vectors go to <out-dir>/<tag>/")
     ap.add_argument("--data-dir", type=Path, required=True)
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--configs", nargs="+", default=list(CONFIGS), choices=list(CONFIGS))
     ap.add_argument("--corpora", nargs="+", default=list(CORPORA), choices=list(CORPORA))
     ap.add_argument("--queries", nargs="+", default=["en", "gu", "gu2en"], choices=list(QUERY_SETS))
     args = ap.parse_args()
+    if args.model_path:
+        if not args.tag or args.tag in MODELS:
+            ap.error("--model-path needs a --tag that is not one of the built-in model tags")
+        MODELS[args.tag] = (str(args.model_path), "", "", True)
+        args.model = args.model + [args.tag]
+    if not args.model:
+        ap.error("give --model or --model-path")
 
     import torch
     if not torch.cuda.is_available():

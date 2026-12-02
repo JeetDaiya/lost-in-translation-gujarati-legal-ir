@@ -30,3 +30,11 @@ data/processed/emb/**/*.npy
 
 # Re-ranker study inputs and scores (made by scripts/rerank_candidates.py and Colab; rebuildable)
 data/processed/rerank/
+
+# Embedding fine-tuning (scripts/finetune_epochs.py, finetune_study.py): vectors and models from Kaggle; rebuildable
+data/processed/enc_dev/
+data/processed/enc_ft/
+models/
+data/processed/enc_ft_all/
+data/processed/enc_dev_all/
+data/processed/*.zip

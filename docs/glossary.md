@@ -166,3 +166,14 @@ smallest by the number of tests m, the next by m − 1, and so on, and never let
 earlier one. The reports now have a **p (Holm)** column: the adjusted p-value, still significant if below 0.05
 (`scripts/holm.py`; one batch = all comparisons in one report, over the 3 subsets). "Not significant after Holm" means
 "we cannot rule out luck", not "no difference".
+
+**Fine-tuning**: continuing the training of an already trained model on our own examples. Here the embedding model gte had learned from general text; we kept training it on 6,647 pairs of (a layperson's question, a statute that answers it) so that question and statute vectors end up closer. The test and dev questions are never in the training pairs.
+
+**In-batch negatives**: the training trick we used. A batch of 64 pairs is processed together; for each question its own statute is the right answer and the other 63 statutes in the batch act as wrong answers, so no extra wrong examples need to be prepared. The weakness: if the same statute (498A, say, which is 10% of our pairs) appears twice in a batch, the second copy is wrongly counted as a wrong answer.
+
+**Seed**: the number that fixes the random choices of a training run (the order of the pairs, the starting values of new weights). Two runs with different seeds give slightly different models; we train 3 seeds and average their per-query scores, so one lucky or unlucky run does not decide the result.
+
+**Epoch**: one full pass of the training over all training pairs. Too few epochs and the model has learned little; too many and it starts to memorise. We chose the number of epochs on the dev queries.
+
+**F1, micro F1, macro F1**: F1 balances precision (how many of the returned statutes are correct) and recall (how many of the correct ones were returned) in one number: 2·TP / (returned + correct), where TP is the number of correct statutes returned. It needs a fixed set of answers, so we take each question's **top k** statutes as its answer (k is chosen on the dev queries). **Micro F1** pools the counts of all questions, so questions with many correct statutes and the popular statutes weigh most. **Macro F1** (the ILSIC paper's, as we read its table) computes F1 per question and averages over the questions. **Macro-S F1** is our extra: F1 per statute, averaged over statutes, so a rare statute counts as much as 498A. Example: a question has 2 correct statutes, k = 3, and 1 of the 3 returned is correct: precision 1/3, recall 1/2, F1 = 2·1 / (3 + 2) = 0.4.
+

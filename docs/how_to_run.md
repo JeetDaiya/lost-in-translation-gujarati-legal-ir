@@ -241,6 +241,33 @@ Plan and comparison families: `decisions.md`, 2026-11-19 ("Re-ranker study"). St
 4. **Local, follow-up F9:** `python scripts/rerank_fusion.py` (about 1 minute, reads the same folder) -> `results/rerank_fusion.md`: mixes the first-stage and re-ranker scores (RRF with k = 60, and a blend whose weight is chosen
    on the dev queries only) and compares both with the first stage on test. Plan: `decisions.md`, 2026-11-19 ("outcome, and a follow-up fusion (F9)").
 
+### Fine-tuning the embedding model (gte-multilingual-base; Kaggle trains, local scores) — plan in `decisions.md`, 2026-11-26 (corrected 2026-11-27)
+Status: the first stage-A run was discarded (wrong batching and warmup, see `decisions.md`); stage A is re-run with the corrected script. Both notebooks are **commit runs**.
+1. **Local, before anything (about 5 seconds):** `python scripts/finetune_pairs.py` -> all checks passed; 2,384 train IDs, 6,647 pairs (13,294 for D-MIX), 306 statutes. It stops if a train question is also a dev or test question.
+2. **Kaggle Dataset (private).** Two folders (**not** named `scripts`, Kaggle reserves that name): `code/` = `finetune_embed.py finetune_pairs.py encode_chunks.py dense.py text_norm.py`; `data/` = `statute_texts.jsonl statute_texts_gu.jsonl
+   statutes.tsv statute_prefix_gu.tsv qrels_{train,dev,test}.txt family_{train,dev,test}_ids.txt queries_train_masked.tsv queries_train_family_gu.tsv queries_dev_{masked,gu,gu2en}.tsv queries_test_{masked,gu,gu2en}.tsv queries_hand_{gu,gu2en}.tsv`.
+   **After the 2026-11-27 correction:** open the Dataset > **New Version**, drag the whole `code` folder again (the files with the same path are replaced; do NOT drag single files, they would land outside `code/` and create a second copy), and check on the Data tab that `code/` has exactly 5 files.
+   The notebooks stop with a clear message if the Dataset still holds the old `finetune_embed.py`.
+3. **Stage A (seed 42, 5 epochs, every epoch saved; about 1.5 hours):** upload `notebooks/finetune_stageA_kaggle.ipynb` to Kaggle (New Notebook > File > Import notebook). Settings (right panel): Accelerator **GPU T4 x2**, Internet **On**, add the Dataset as input.
+   Then **Save Version > Save & Run All (Commit)**. It runs on Kaggle's side: you can close the tab. When it is done, open the version > **Output** and download `enc_dev.zip` (small); Kaggle did **not** keep the 15 epoch checkpoints in the Output (only `enc_dev.zip` showed up), so stage B trains seed 42 again.
+   **Local:** unzip `enc_dev.zip` into `data/processed/enc_dev/` and run `python scripts/finetune_epochs.py` -> `results/finetune_epochs.md` and a `CHOSEN = {...}` line (the epoch with the best mean dev nDCG@10 over R, A, B; a tie goes to fewer epochs; epoch 0 = untuned gte for reference).
+4. **Stage B:** upload `notebooks/finetune_stageB_kaggle.ipynb`, write the `CHOSEN` numbers into its first code cell (stage A of 2026-11-27: `{"en": 2, "gu": 2, "mix": 1}`), input = **the Dataset only**, same settings (GPU T4 x2, Internet On), **Save & Run All (Commit)**.
+   It trains seeds **42, 43 and 44** for the chosen epochs (nine runs of about 21 minutes, shared by the two GPUs), encodes all nine models and the untuned gte (test, dev and hand-written queries, whole-statute and c128t formats) and writes `finetune_results.zip`;
+   download it from the version's Output and unzip it into `data/processed/enc_ft/`. About 2.5 to 3 hours (estimate).
+5. Kaggle limits to remember: about 30 GPU hours a week (a commit run counts too); a run stops after about 12 hours; a session that is NOT saved as a version loses `/kaggle/working` when it times out (this happened once); a failed commit run still keeps what it wrote, so read its log first.
+
+### Fine-tuning on all English train questions (D-EN-ALL, plan 1 of 2026-11-28; Kaggle trains, local scores) — plan in `decisions.md`, 2026-11-28
+Status: **run 2026-11-28/29 (stage A and stage B on Kaggle, scored locally); results in `results/finetune_all.md`.** Plan 2 (translating the other 4,081 train questions to Gujarati) is NOT started and needs the user's approval.
+1. **Local check (seconds):** `python scripts/finetune_pairs.py --scope all` -> 6,465 queries, 14,057 pairs, 535 statutes, no train question in dev or test (ids and texts). The default (`--scope family`) is unchanged (hash `a74989c3...`).
+2. **Dataset:** open the private Dataset > **New Version** and drag the whole `code` folder again (`finetune_embed.py` and `finetune_pairs.py` changed: they now have `--scope`; do NOT drag single files). The notebooks stop with a clear message if the Dataset still holds the old scripts.
+3. **Stage A:** upload `notebooks/finetune_all_stageA_kaggle.ipynb` (Accelerator GPU T4 x2, Internet On, the Dataset as input), **Save Version > Save & Run All (Commit)**. About 1.5 hours (one run of 5 epochs, about 15 minutes per epoch, plus a smoke test and the dev encoding). Download `enc_dev_all.zip` from the version's Output and unzip it into `data/processed/enc_dev_all/`.
+   **Local:** `python scripts/finetune_epochs.py --suffix=-ALL --only en --enc-dir data/processed/enc_dev_all --out results/finetune_epochs_all.md` -> the epoch for stage B (`CHOSEN = {"en": k}`).
+4. **Stage B:** upload `notebooks/finetune_all_stageB_kaggle.ipynb`, write the number into its first code cell, same settings, **Save & Run All (Commit)**. It trains seeds 42, 43, 44, encodes the three models (test, dev, hand-written; whole-statute and c128t) and writes `finetune_all_results.zip`; unzip it into `data/processed/enc_ft_all/`.
+5. **Local scoring (about 30 seconds):** `python scripts/finetune_all_study.py` -> `results/finetune_all.md` (checks, headline tables, FA1 to FA4 with Holm, pass rule, language gap, recall, c128t, seeds, dev, hand-written, F1). It needs `data/processed/enc_ft/` (untuned gte and D-EN of the first study) and `data/processed/enc_ft_all/`, and stops if D-EN does not reproduce the first study's numbers or if a run's steps per epoch differ from the expected.
+
+### Micro and macro F1 at the top k statutes (the ILSIC paper's evaluation; local, 4 seconds) — plan in `decisions.md`, 2026-11-28
+`python scripts/f1_study.py` -> `results/f1_study.md`. Needs the vectors in `data/processed/enc_ft/` (see the fine-tuning section) and our BM25 test runs in `runs/`. It chooses k on the dev queries (best micro F1, path R, per model), scores the test set once, and prints the whole k curves; no significance test. The paper's values are written into the script (table 3, transcribed from its HTML version).
+
 ### ChromaDB and chunk aggregation (local, English, 2026-10-14 vectors)
 Needs `chromadb` (version 1.5.9 was used: `../venv/bin/pip install chromadb`), `ir_measures`, `numpy`; no GPU.
 ```
@@ -295,3 +322,4 @@ python scripts/rocchio.py --model bge-m3        # dev grid -> results/rocchio_bg
                                                 # chosen setting on test -> runs/bge-m3_rocchio_en_test.txt
 python scripts/evaluate.py runs/bge-m3_rocchio_en_test.txt --long data/processed/long_en_test_ids.txt
 ```
+
