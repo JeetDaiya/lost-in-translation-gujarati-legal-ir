@@ -38,3 +38,5 @@ models/
 data/processed/enc_ft_all/
 data/processed/enc_dev_all/
 data/processed/*.zip
+data/processed/enc_dev_all_gu/
+data/processed/enc_ft_all_gu/
