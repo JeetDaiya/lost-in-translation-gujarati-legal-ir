@@ -27,3 +27,6 @@ temp.py
 
 # Embedding vectors: rebuilt on Colab, kept on Drive (the small text files in emb/ stay in git)
 data/processed/emb/**/*.npy
+
+# Re-ranker study inputs and scores (made by scripts/rerank_candidates.py and Colab; rebuildable)
+data/processed/rerank/
