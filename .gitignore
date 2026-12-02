@@ -44,3 +44,9 @@ data/processed/rerank_ft/
 data/processed/rerank_ft_out/
 data/processed/enc_dev_all_gu/
 data/processed/enc_ft_all_gu/
+
+# 2x2 attribution (scripts/attrib_candidates.py, notebooks/attribution_kaggle.ipynb): untuned-finder candidates and Kaggle scores; rebuildable
+data/processed/attrib_f0/
+data/processed/attrib_out/
+data/processed/cf_cands/
+data/processed/cf_out/

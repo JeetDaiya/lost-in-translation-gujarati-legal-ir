@@ -342,9 +342,24 @@ python scripts/rocchio.py --model bge-m3        # dev grid -> results/rocchio_bg
 python scripts/evaluate.py runs/bge-m3_rocchio_en_test.txt --long data/processed/long_en_test_ids.txt
 ```
 
+### 2x2 attribution of the gain: finder or sorter? (Kaggle scores three cells, local study) — plan in `decisions.md`, 2026-11-29
+Status: built 2026-11-30 and run 2026-12-01 (scored on the user's Kaggle account in about 2 h 45 min, not 3.3 h; scores in `data/processed/attrib_out/`, result in `results/attribution.md`). Cells: F0 = untuned gte, F1 = D-EN-ALL; S0 = untrained re-ranker, S1 = fine-tuned (epoch 2); F1S1 already exists.
+1. **Local, done:** `python scripts/attrib_candidates.py` writes `data/processed/attrib_f0/` (untuned-gte top 50) and checks the baseline.
+2. **Upload folder (outside the repository): `~/Desktop/kaggle_upload_attrib/`** with `code/` (4 scripts), `attrib_f0/`, `attrib_f1/` (the D-EN-ALL candidates, copied from `rerank_ft`), `s1_model/` (config, tokenizer, `model.safetensors` = the epoch-2 weights, 1.1 GB) and `s1_check/`. On the teammate's account: Datasets > New Dataset > upload the folder (private). Phone verification is needed for Internet.
+3. **Kaggle:** upload `notebooks/attribution_kaggle.ipynb`, Accelerator **GPU T4 x2**, Internet **On**, the Dataset as input, **Save & Run All (Commit)**. About 3.3 hours for the three cells (estimate); `CELLS` in section 5 can be shortened if the quota is short. Download `attribution_scores.zip` from the version's Output and unzip it into `data/processed/attrib_out/` (it holds `F1S0/`, `F0S1/`, `F0S0/` and `logs/`).
+4. **Local:** `python scripts/attribution_study.py` (about 1 minute) -> `results/attribution.md`. It stops if the existing cell F1S1 does not give w = 0.5 and 0.4649 on R.
+
 ### Whole pipeline before and after fine-tuning (local, 10 seconds) — plan in `decisions.md`, 2026-11-29
 `python scripts/pipeline_compare.py` -> `results/pipeline_compare.md`. Needs `data/processed/rerank/` (zero-shot candidates and scores, Colab), `data/processed/rerank_ft/` and `data/processed/rerank_ft_out/` (fine-tuned re-ranker, Kaggle). It recomputes each pipeline's blend weight on dev (old 0.4, new 0.5) and stops if it differs from the plan.
 
 ### Hit@1 and Hit@5 of the two pipelines (local, 8 seconds) — plan in `decisions.md`, 2026-11-30
 `python scripts/hit_at_k.py` -> `results/hit_at_k.md`. Same input files as `pipeline_compare.py`; needs the Success@k measure of `ir_measures` (already installed). Recomputes the blend weights on dev and stops if they are not 0.4 / 0.5. Descriptive, no test; `scripts/evaluate.py` is unchanged.
 
+### Combining first-stage models and fusing paths A and B (local, 14 s and 6 s) — plans in `decisions.md`, 2026-11-30
+`python scripts/combine_first_stage.py` -> `results/combine_first_stage.md` and the top-50 candidates of the dev-chosen combination in `data/processed/cf_cands/` (same format as `data/processed/rerank_ft/`, git-ignored). `python scripts/fuse_paths.py` -> `results/fuse_paths.md`. Both read the encoded vectors in `data/processed/enc_ft_all/` (D-EN-ALL) and `data/processed/enc_ft_all_gu/` (D-GU-ALL, D-MIX-ALL), 3 seeds each; no GPU; both stop if E alone does not reproduce the D-EN-ALL ensemble numbers (0.3467 / 0.3462 / 0.2752).
+
+### Pipeline with the combined first stage (Colab scoring, local analysis) — plan in `decisions.md`, 2026-11-30
+Status: built and run 2026-11-30 (scores in `data/processed/cf_out/`, result in `results/cf_pipeline.md`). **1.** On Drive, upload the folder `~/Desktop/colab_upload_cf/` as `MyDrive/IT550_cf/` (4 sub-folders and the notebook, 1.1 GB, mostly the re-ranker weights; it is a copy, nothing was moved). **2.** Open `cf_rerank_colab.ipynb` in Colab, Runtime = T4 GPU. Cell 1 (install), then *Runtime > Restart session*, then cells 2 (Drive and files), 3 (check; stops if the weights give different scores), 4 (the full run, about 2.2 hours by estimate; leave the tab open; re-run cells 2 and 4 after a disconnect, finished sets are skipped), 5 (list; says when all 8 sets are done). **3.** Download `IT550_cf/cf_out/` (8 small `.npz` files) into `data/processed/cf_out/`. **4.** `python scripts/cf_pipeline_study.py` (11 seconds) -> `results/cf_pipeline.md`. It stops if the new pipeline's weight or numbers differ from the record, or if the CF first stage does not reproduce the combination study.
+
+### Popularity prior on the CF pipeline (local, no GPU) — plan in `decisions.md`, 2026-12-01
+Status: run 2026-12-01. Needs the CF scores in `data/processed/cf_out/` and the candidates in `data/processed/cf_cands/` (see the section above) and `data/processed/qrels_train.txt`. Run `../venv/bin/python scripts/popularity_prior_study.py` (about 1 minute) -> `results/popularity_prior.md`. It stops if the train qrels do not hold 6,465 queries / 14,057 labels, if a dev or test id is in them, or if lambda = 0 does not reproduce the CF pipeline's 0.4893 / 0.4863 / 0.4495.
